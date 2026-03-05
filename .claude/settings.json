@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+
+  "model": "claude-opus-4-6",
+
+  "cleanupPeriodDays": 30,
+  "showTurnDuration": true,
+  "spinnerTipsEnabled": false,
+  "teammateMode": "tmux",
+
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh"
+  },
+
+  "permissions": {
+    "allow": [
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git status*)",
+      "Bash(git stash*)",
+      "Bash(git branch*)",
+      "Bash(tsc --noEmit*)",
+      "Bash(npm run typecheck*)",
+      "Bash(npm run lint*)",
+      "Bash(npm test*)",
+      "Bash(npm run test*)",
+      "Bash(bun run typecheck*)",
+      "Bash(bun run lint*)",
+      "Bash(bun test*)",
+      "Bash(bun run test*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git reset*)",
+      "Bash(git rebase*)",
+      "Bash(npm publish*)",
+      "Bash(bun publish*)"
+    ]
+  },
+
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "osascript -e 'display notification \"Claude needs your attention\" with title \"Claude Code\"' 2>/dev/null || true",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Context was compacted. Key rules: no any types, no implicit returns, no floating promises, never commit/push/PR unless asked, run tests before done.'"
+          }
+        ]
+      }
+    ]
+  }
+}
