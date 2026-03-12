@@ -10,7 +10,6 @@ Take the following idea from concept to implementation: $ARGUMENTS
 ### 1.1 PM - Ticket & Spec
 Spawn the `pm` agent to:
 - Analyze the idea in $ARGUMENTS
-- Research the codebase for relevant files, patterns, and conventions
 - Search Jira for related or duplicate tickets
 - Create a Jira ticket with: summary, description, acceptance criteria, and technical notes. Assign it to the current user (use the Jira MCP tool to look up the current user first).
 - Write an implementation spec: problem, approach, files to change, ordered steps, edge cases, and open questions

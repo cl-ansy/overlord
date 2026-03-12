@@ -57,6 +57,7 @@
     "command": "~/.claude/statusline.sh"
   },
   "spinnerTipsEnabled": false,
+  "voiceEnabled": false,
   "showTurnDuration": true,
   "teammateMode": "tmux"
 }

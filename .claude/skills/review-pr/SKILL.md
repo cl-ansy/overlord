@@ -6,22 +6,24 @@ description: Review a pull request by branch name - finds the PR, checks it out 
 Review the pull request for branch: $ARGUMENTS
 
 ### Step 1: Find the PR (inline)
-- Use `gh pr list --head "$ARGUMENTS" --json number,title,url,baseRefName,headRefName,body` to find the PR associated with the branch
+- Determine the repo owner and name from `git remote get-url origin`
+- Use the `mcp__github__list_pull_requests` tool with `head: "{OWNER}:{BRANCH}"` to find the PR associated with the branch
 - If no PR is found, check if the branch exists with `git branch -a --list "*$ARGUMENTS*"` and report back
 - Print the PR number, title, and URL for the user
 
 ### Step 2: Launch background reviewer agent
-Use the Agent tool to spawn the `reviewer` agent with `run_in_background: true` and `isolation: "worktree"`. Pass it the PR number, branch name, URL, and the following task:
+Use the Agent tool to spawn the `reviewer` agent with `run_in_background: true` and `isolation: "worktree"`. Pass it the PR number, branch name, URL, repo owner, and repo name, and the following task:
 
 > Review PR #{NUMBER} on branch `{BRANCH}`.
 >
-> 1. Fetch PR details: `gh pr view {NUMBER} --json title,body,commits,files,additions,deletions,reviews,comments`
-> 2. Look for a Jira ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, use the Jira MCP tool to fetch the ticket details (summary, description, acceptance criteria, status). These are the source of truth for what the PR should accomplish.
-> 3. Get the diff: `gh pr diff {NUMBER}`
-> 4. Read each changed file in the worktree for full context, not just the diff. For large PRs, prioritize new files first, then files with the most changes.
-> 5. Review the code using your standard review focus areas.
-> 6. Compare the actual changes against the PR description and Jira ticket (if found). Check for completeness, scope creep, drift, and missing acceptance criteria.
-> 7. Return your findings in your standard review format.
+> 1. First, check which branch the worktree is on by running `git branch --show-current`. If it is not `{BRANCH}`, run `git checkout {BRANCH}` to switch to the PR branch. This is critical - the worktree may start on the default branch, and you need to be on the PR branch to read the correct file contents.
+> 2. Fetch PR details using `mcp__github__pull_request_read` with method `get` (owner: {OWNER}, repo: {REPO}, pullNumber: {NUMBER})
+> 3. Look for a Jira ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, use the Jira MCP tool to fetch the ticket details (summary, description, acceptance criteria, status). These are the source of truth for what the PR should accomplish.
+> 4. Get the diff using `mcp__github__pull_request_read` with method `get_diff` (owner: {OWNER}, repo: {REPO}, pullNumber: {NUMBER})
+> 5. Read each changed file in the worktree for full context, not just the diff. For large PRs, prioritize new files first, then files with the most changes.
+> 6. Review the code using your standard review focus areas.
+> 7. Compare the actual changes against the PR description and Jira ticket (if found). Check for completeness, scope creep, drift, and missing acceptance criteria.
+> 8. Return your findings in your standard review format.
 
 ### Step 3: Inform the user
 Tell the user the review is running in the background and they can keep working. When the reviewer agent completes, relay the full review results.

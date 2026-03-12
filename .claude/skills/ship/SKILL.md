@@ -15,7 +15,7 @@ Run through this checklist in order - stop and report if anything fails:
 6. **Present review findings** - show the reviewer's findings to the user. If there are critical issues, stop and let the user decide whether to fix them or proceed.
 7. **Stage changes** - add relevant files (never `git add .` blindly)
 8. **Write commit message** - imperative mood, explain the WHY, not the what
-9. **Create PR** - short title, body includes: what changed, why, how to test, and reviewer findings summary
+9. **Create PR** - use `mcp__github__create_pull_request` (not `gh` CLI). Short title, body includes: what changed, why, how to test, and reviewer findings summary
 
 Do not skip steps. Do not commit or push without running checks first.
 If the project has a CI pipeline, note what checks will run.
