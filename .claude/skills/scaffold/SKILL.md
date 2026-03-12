@@ -1,3 +1,8 @@
+---
+name: scaffold
+description: Scaffold a new file or module by matching existing codebase conventions. Use when the user says "create a new component/service/module/route", "scaffold", or wants to generate boilerplate that follows project patterns.
+---
+
 Scaffold a new: $ARGUMENTS
 
 Before writing anything, explore the codebase to understand existing conventions:
@@ -6,7 +11,7 @@ Before writing anything, explore the codebase to understand existing conventions
 - Identify shared utilities, types, or base classes that should be reused
 
 Then generate the new file(s) that:
-- Match the existing patterns exactly — do not introduce new conventions
+- Match the existing patterns exactly - do not introduce new conventions
 - Include only the structure, not placeholder business logic
 - Use the same import style (absolute vs relative, named vs default)
 - Wire into existing entry points (index files, routers, registries) if applicable

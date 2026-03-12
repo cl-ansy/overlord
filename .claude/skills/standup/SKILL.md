@@ -1,21 +1,26 @@
+---
+name: standup
+description: Generate a standup update from Jira activity and git history. Use when the user asks for a standup, daily update, or status summary.
+---
+
 Generate a standup update.
 
 Follow these steps:
 
-## 1. Gather Jira Activity
+### 1. Gather Jira Activity
 - Use the Jira MCP tool to search for issues assigned to the current user that are in progress or were recently updated (last 2 days)
 - For each ticket, extract: ticket ID, summary, status, and any recent comments or status transitions
 
-## 2. Gather Git Activity
+### 2. Gather Git Activity
 - Run `git log --all --author=$(git config user.email) --since="2 days ago" --oneline --decorate` to find recent commits across all branches
 - Run `git worktree list` to identify any active worktrees (indicating in-progress work)
 - For each active branch/worktree, summarize what changed: `git log --oneline -5 {branch}`
 
-## 3. Identify Blockers
+### 3. Identify Blockers
 - Check for any tickets with "blocked" status or blocker-type links in Jira
 - Note any failing tests or lint issues in active worktrees by checking recent command output if available
 
-## 4. Format the Standup
+### 4. Format the Standup
 Present a clean standup in this format:
 
 ```
