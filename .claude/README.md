@@ -17,11 +17,13 @@ Global Claude Code configuration: agents, skills, slash commands, and coding sta
 │   ├── devops.md       # DevOps engineer - CI/CD & infra
 │   └── docs.md         # Technical writer - documentation
 ├── skills/             # Auto-triggered workflows
+│   ├── forge/          # /forge      - idea -> ticket -> implement -> review
 │   ├── review-pr/      # /review-pr  - find PR, review in background
-│   ├── ship/           # /ship       - test, commit, PR
+│   ├── ship/           # /ship       - test, review, commit, PR
+│   ├── triage/         # /triage     - prioritize backlog, suggest next ticket
 │   ├── workon/         # /workon     - Jira ticket -> worktree -> implement
 │   ├── standup/        # /standup    - daily update from Jira + git
-│   ├── ticketize/      # /ticketize  - idea -> Jira ticket
+│   ├── ticketize/      # /ticketize  - idea -> Jira ticket (assigned to you)
 │   └── scaffold/       # /scaffold   - generate modules from conventions
 └── commands/           # Explicit slash commands
     ├── refactor.md     # /refactor   - targeted refactoring

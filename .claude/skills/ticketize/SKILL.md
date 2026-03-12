@@ -42,5 +42,6 @@ Present the following to the user for approval before creating:
 
 ### 6. Create the Ticket
 - Use the Jira MCP tool to create the issue with all the drafted fields
+- Assign the ticket to the current user (look up via Jira MCP first)
 - If there are related tickets found in step 3, add issue links
 - Print the created ticket ID and URL for the user
