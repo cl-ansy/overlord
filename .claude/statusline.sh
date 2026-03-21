@@ -1,17 +1,16 @@
 #!/bin/bash
 input=$(cat)
 
-MODEL=$(echo "$input" | jq -r '.model.display_name')
-DIR=$(echo "$input" | jq -r '.workspace.current_dir')
-COST=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
-COST_FMT=$(printf '$%.2f' "$COST")
-PCT=$(echo "$input" | jq -r '.context_window.used_percentage // 0' | cut -d. -f1)
+IFS=$'\t' read -r MODEL DIR PCT < <(echo "$input" | jq -r '[.model.display_name, .workspace.current_dir, (.context_window.used_percentage // 0 | floor)] | @tsv')
 
+BOLD='\033[1m'
+DIM='\033[2m'
 CYAN='\033[36m'
 PURPLE='\033[35m'
 YELLOW='\033[33m'
 GREEN='\033[32m'
 RED='\033[31m'
+DARK_GREEN='\033[38;5;22m'
 RESET='\033[0m'
 
 if [ "$PCT" -ge 90 ]; then BAR_COLOR="$RED"
@@ -21,16 +20,10 @@ else BAR_COLOR="$GREEN"; fi
 BAR_WIDTH=10
 FILLED=$((PCT * BAR_WIDTH / 100))
 EMPTY=$((BAR_WIDTH - FILLED))
-BAR=""
-if [[ "$(uname)" == "Darwin" ]]; then
-    FILL_CHAR='▓'
-    EMPTY_CHAR='░'
-else
-    FILL_CHAR='█'
-    EMPTY_CHAR='─'
-fi
-[ "$FILLED" -gt 0 ] && BAR=$(printf "%${FILLED}s" | tr ' ' "$FILL_CHAR")
-[ "$EMPTY" -gt 0 ] && BAR="${BAR}$(printf "%${EMPTY}s" | tr ' ' "$EMPTY_CHAR")"
+FILL_CHAR='━'
+EMPTY_CHAR='─'
+[ "$FILLED" -gt 0 ] && BAR=$(printf "%${FILLED}s" | sed "s/ /$FILL_CHAR/g")
+[ "$EMPTY" -gt 0 ] && BAR="${BAR}${DARK_GREEN}$(printf "%${EMPTY}s" | sed "s/ /$EMPTY_CHAR/g")${RESET}"
 
 if [[ "$(uname)" == "Darwin" ]]; then
     CACHE_FILE="/tmp/statusline-git-cache-$(echo "$DIR" | md5 -q)"
@@ -46,10 +39,10 @@ cache_is_stale() {
 }
 
 if cache_is_stale; then
-    if git rev-parse --git-dir > /dev/null 2>&1; then
-        BRANCH=$(git branch --show-current 2>/dev/null)
-        STAGED=$(git diff --cached --numstat 2>/dev/null | wc -l | tr -d ' ')
-        MODIFIED=$(git diff --numstat 2>/dev/null | wc -l | tr -d ' ')
+    if git -C "$DIR" rev-parse --git-dir > /dev/null 2>&1; then
+        BRANCH=$(git -C "$DIR" branch --show-current 2>/dev/null)
+        STAGED=$(git -C "$DIR" diff --cached --numstat 2>/dev/null | wc -l | tr -d ' ')
+        MODIFIED=$(git -C "$DIR" diff --numstat 2>/dev/null | wc -l | tr -d ' ')
         echo "$BRANCH|$STAGED|$MODIFIED" > "$CACHE_FILE"
     else
         echo "||" > "$CACHE_FILE"
@@ -58,10 +51,15 @@ fi
 
 IFS='|' read -r BRANCH STAGED MODIFIED < "$CACHE_FILE"
 
-echo -e "${CYAN}[${MODEL}]${RESET} ${BAR_COLOR}${BAR}${RESET} ${PCT}% ${YELLOW}${COST_FMT}${RESET}"
+SEP="${DIM}\u00b7${RESET}"
 
+GIT_INFO=""
 if [ -n "$BRANCH" ]; then
-    echo -e "${PURPLE}${DIR##*/}${RESET} > ${GREEN}$BRANCH${RESET} +$STAGED ~$MODIFIED"
-else
-    echo -e "${PURPLE}${DIR##*/}${RESET}"
+    GIT_STATUS=""
+    [ "$STAGED" -gt 0 ] 2>/dev/null && GIT_STATUS=" ${GREEN}+$STAGED${RESET}"
+    [ "$MODIFIED" -gt 0 ] 2>/dev/null && GIT_STATUS="$GIT_STATUS ${YELLOW}~$MODIFIED${RESET}"
+    [ -z "$GIT_STATUS" ] && GIT_STATUS=" ${DIM}\u2713${RESET}"
+    GIT_INFO=" ${SEP} ${BOLD}${GREEN}$BRANCH${RESET}${GIT_STATUS}"
 fi
+
+echo -e "${BOLD}${CYAN}${MODEL}${RESET} ${SEP} ${BOLD}${PURPLE}${DIR##*/}${RESET}${GIT_INFO} ${SEP} ${BAR_COLOR}${BAR}${RESET}"
