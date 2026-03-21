@@ -22,10 +22,21 @@ BAR_WIDTH=10
 FILLED=$((PCT * BAR_WIDTH / 100))
 EMPTY=$((BAR_WIDTH - FILLED))
 BAR=""
-[ "$FILLED" -gt 0 ] && BAR=$(printf "%${FILLED}s" | tr ' ' '▓')
-[ "$EMPTY" -gt 0 ] && BAR="${BAR}$(printf "%${EMPTY}s" | tr ' ' '░')"
+if [[ "$(uname)" == "Darwin" ]]; then
+    FILL_CHAR='▓'
+    EMPTY_CHAR='░'
+else
+    FILL_CHAR='█'
+    EMPTY_CHAR='─'
+fi
+[ "$FILLED" -gt 0 ] && BAR=$(printf "%${FILLED}s" | tr ' ' "$FILL_CHAR")
+[ "$EMPTY" -gt 0 ] && BAR="${BAR}$(printf "%${EMPTY}s" | tr ' ' "$EMPTY_CHAR")"
 
-CACHE_FILE="/tmp/statusline-git-cache-$(echo "$DIR" | md5 -q)"
+if [[ "$(uname)" == "Darwin" ]]; then
+    CACHE_FILE="/tmp/statusline-git-cache-$(echo "$DIR" | md5 -q)"
+else
+    CACHE_FILE="/tmp/statusline-git-cache-$(echo "$DIR" | md5sum | cut -d' ' -f1)"
+fi
 CACHE_MAX_AGE=5  # seconds
 
 cache_is_stale() {
