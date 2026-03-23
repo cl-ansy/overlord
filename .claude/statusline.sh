@@ -3,15 +3,15 @@ input=$(cat)
 
 IFS=$'\t' read -r MODEL DIR PCT < <(echo "$input" | jq -r '[.model.display_name, .workspace.current_dir, (.context_window.used_percentage // 0 | floor)] | @tsv')
 
-BOLD='\033[1m'
-DIM='\033[2m'
-CYAN='\033[36m'
-PURPLE='\033[35m'
-YELLOW='\033[33m'
-GREEN='\033[32m'
-RED='\033[31m'
-DARK_GREEN='\033[38;5;22m'
-RESET='\033[0m'
+BOLD=$'\033[1m'
+DIM=$'\033[2m'
+CYAN=$'\033[36m'
+PURPLE=$'\033[35m'
+YELLOW=$'\033[33m'
+GREEN=$'\033[32m'
+RED=$'\033[31m'
+DARK_GREEN=$'\033[38;5;22m'
+RESET=$'\033[0m'
 
 if [ "$PCT" -ge 90 ]; then BAR_COLOR="$RED"
 elif [ "$PCT" -ge 70 ]; then BAR_COLOR="$YELLOW"
@@ -51,15 +51,15 @@ fi
 
 IFS='|' read -r BRANCH STAGED MODIFIED < "$CACHE_FILE"
 
-SEP="${DIM}\u00b7${RESET}"
+SEP="${DIM}·${RESET}"
 
 GIT_INFO=""
 if [ -n "$BRANCH" ]; then
     GIT_STATUS=""
     [ "$STAGED" -gt 0 ] 2>/dev/null && GIT_STATUS=" ${GREEN}+$STAGED${RESET}"
     [ "$MODIFIED" -gt 0 ] 2>/dev/null && GIT_STATUS="$GIT_STATUS ${YELLOW}~$MODIFIED${RESET}"
-    [ -z "$GIT_STATUS" ] && GIT_STATUS=" ${DIM}\u2713${RESET}"
+    [ -z "$GIT_STATUS" ] && GIT_STATUS=" ${DIM}✓${RESET}"
     GIT_INFO=" ${SEP} ${BOLD}${GREEN}$BRANCH${RESET}${GIT_STATUS}"
 fi
 
-echo -e "${BOLD}${CYAN}${MODEL}${RESET} ${SEP} ${BOLD}${PURPLE}${DIR##*/}${RESET}${GIT_INFO} ${SEP} ${BAR_COLOR}${BAR}${RESET}"
+printf '%s\n' "${BOLD}${CYAN}${MODEL}${RESET} ${SEP} ${BOLD}${PURPLE}${DIR##*/}${RESET}${GIT_INFO} ${SEP} ${BAR_COLOR}${BAR}${RESET}"
