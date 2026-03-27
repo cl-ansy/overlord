@@ -18,13 +18,15 @@ Global Claude Code configuration: agents, skills, slash commands, and coding sta
 │   └── docs.md         # Technical writer - documentation
 ├── skills/             # Auto-triggered workflows
 │   ├── forge/          # /forge      - idea -> ticket -> implement -> review
+│   ├── glean/          # /glean      - search company knowledgebase via Glean
+│   ├── obsidian/       # /obsidian   - manage Obsidian vault from terminal
 │   ├── review-pr/      # /review-pr  - find PR, review in background
+│   ├── scaffold/       # /scaffold   - generate modules from conventions
 │   ├── ship/           # /ship       - test, review, commit, PR
-│   ├── triage/         # /triage     - prioritize backlog, suggest next ticket
-│   ├── workon/         # /workon     - Jira ticket -> worktree -> implement
 │   ├── standup/        # /standup    - daily update from Jira + git
 │   ├── ticketize/      # /ticketize  - idea -> Jira ticket (assigned to you)
-│   └── scaffold/       # /scaffold   - generate modules from conventions
+│   ├── triage/         # /triage     - prioritize backlog, suggest next ticket
+│   └── workon/         # /workon     - Jira ticket -> worktree -> implement
 └── commands/           # Explicit slash commands
     ├── refactor.md     # /refactor   - targeted refactoring
     ├── spec.md         # /spec       - idea -> implementation plan

@@ -11,7 +11,7 @@ overlord/
 │   ├── settings.json   # User-level settings (model, permissions, hooks)
 │   ├── statusline.sh   # Custom status line script
 │   ├── agents/         # Specialized agents (dev, qa, pm, reviewer, etc.)
-│   ├── skills/         # Auto-triggered workflows (forge, ship, triage, etc.)
+│   ├── skills/         # Auto-triggered workflows (forge, glean, obsidian, etc.)
 │   └── commands/       # Explicit slash commands (debug, refactor, test, etc.)
 └── links.sh            # Symlinks agent configs into their expected paths
 ```
