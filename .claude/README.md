@@ -110,31 +110,6 @@ review-pr skill ──> reviewer   (background PR review)
 
 Rule of thumb: if it needs external integrations, multi-step orchestration, or should trigger from natural language, make it a skill. If it's a structured prompt you invoke deliberately, keep it as a command.
 
-## Install
-
-These files live in the overlord repo at `~/Code/overlord/.claude/`. Symlink them into `~/.claude/` via `links.sh`, or manually:
-
-```bash
-# Back up anything existing first
-cp ~/.claude/CLAUDE.md ~/.claude/CLAUDE.md.bak 2>/dev/null
-
-# Symlink User settings
-ln -sf ~/Code/overlord/.claude/settings.json ~/.claude/settings.json
-
-# Symlink custom status line
-ln -sf ~/Code/overlord/.claude/statusline.sh ~/.claude/statusline.sh
-
-# Symlink global instructions
-ln -sf ~/Code/overlord/.claude/CLAUDE.md ~/.claude/CLAUDE.md
-
-# Symlink commands, skills, and agents directories
-ln -sf ~/Code/overlord/.claude/commands ~/.claude/commands
-ln -sf ~/Code/overlord/.claude/skills ~/.claude/skills
-ln -sf ~/Code/overlord/.claude/agents ~/.claude/agents
-```
-
-After this, all agents, skills, and commands are available in any Claude Code session.
-
 ## Per-Project Overrides
 
 Add a `CLAUDE.md` at the root of any project to extend or override the global config:
