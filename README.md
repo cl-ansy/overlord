@@ -10,7 +10,9 @@ overlord/
 │   ├── CLAUDE.md       # Global coding standards and workflow rules
 │   ├── settings.json   # User-level settings (model, permissions, hooks)
 │   ├── statusline.sh   # Custom status line script
-│   └── commands/       # Custom slash commands (review, ship, debug, etc.)
+│   ├── agents/         # Specialized agents (dev, qa, pm, reviewer, etc.)
+│   ├── skills/         # Auto-triggered workflows (forge, ship, triage, etc.)
+│   └── commands/       # Explicit slash commands (debug, refactor, test, etc.)
 └── links.sh            # Symlinks agent configs into their expected paths
 ```
 
@@ -23,10 +25,12 @@ bash ~/Code/overlord/links.sh
 
 This symlinks each agent's config directory into the location the agent reads from (e.g. `~/.claude/`).
 
-## Adding a new agent
-
-Create a directory for the agent's config files, then add the appropriate symlink commands to `links.sh`.
-
 ## Customizing
 
-Agent-specific instructions live in their respective directories. Per-project overrides are handled by each agent's own layering mechanism (e.g. a project-level `CLAUDE.md` extends the global one).
+- Edit `.claude/CLAUDE.md` for global coding standards and workflow rules
+- Add `.md` files to `.claude/agents/` for new specialized agents
+- Add directories with `SKILL.md` to `.claude/skills/` for auto-triggered workflows
+- Add `.md` files to `.claude/commands/` for explicit slash commands
+- Per-project overrides are handled via a project-level `CLAUDE.md` that extends the global one
+
+See [.claude/README.md](.claude/README.md) for full details on agents, skills, commands, and delegation chains.
