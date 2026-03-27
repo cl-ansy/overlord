@@ -13,12 +13,19 @@
       "Bash(npm run lint*)",
       "Bash(npm test*)",
       "Bash(npm run test*)",
+      "Bash(npx prettier*)",
       "Bash(bun run typecheck*)",
       "Bash(bun run lint*)",
       "Bash(bun test*)",
-      "Bash(bun run test*)"
+      "Bash(bun run test*)",
+      "Bash(find:*)",
+      "Read(~/Code)"
+    ],
+    "deny": [
+      "Read(**/.env)"
     ],
     "ask": [
+      "Bash(curl*)",
       "Bash(git push*)",
       "Bash(git reset*)",
       "Bash(git rebase*)",
@@ -56,6 +63,7 @@
     "type": "command",
     "command": "~/.claude/statusline.sh"
   },
+  "enabledPlugins": {},
   "spinnerTipsEnabled": false,
   "effortLevel": "high",
   "voiceEnabled": false,
