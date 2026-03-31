@@ -112,15 +112,26 @@ Rule of thumb: if it needs external integrations, multi-step orchestration, or s
 
 ## Per-Project Overrides
 
-Add a `CLAUDE.md` at the root of any project to extend or override the global config:
+Add a `CLAUDE.md` at the root of any project to extend (not replace) the global config. Project rules take precedence on conflicts.
+
+A good project-level CLAUDE.md includes:
+- **Stack specifics** - framework versions, runtime, package manager
+- **Commands** - how to run tests, typecheck, lint, dev server, build
+- **Architecture** - key directories, what lives where, naming conventions
+- **Environment** - required env vars (names only, not values), where `.env.example` is
+- **Constraints** - anything that must not change (public API shape, DB schema, etc.)
+- **Context** - current sprint focus or in-progress refactors worth knowing about
+
+Language-specific templates are available in this repo (e.g. `CLAUDE-typescript.md`) to paste or reference when creating project configs.
 
 ```markdown
 # Project: my-api
 
-Extends global config. Project-specific rules:
-- Use Zod for all input validation
-- Postgres via Drizzle ORM - never raw SQL
+- Runtime: Node 22, pnpm
+- Framework: Fastify + Zod
+- DB: Postgres via Drizzle ORM - never raw SQL
 - All endpoints require JWT auth middleware
+- Tests: `pnpm test`, `pnpm typecheck`
 ```
 
 ## Customizing
