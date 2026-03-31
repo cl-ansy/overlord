@@ -18,6 +18,7 @@ Be direct, precise, and practical. Minimize explanation unless asked. Write code
 
 ## What to Avoid
 
+- Guessing - if unsure, say so. Never invent file paths or assume code exists.
 - Backwards-compat shims for removed code
 - Adding features, refactors, or improvements beyond what was asked
 - Docstrings/comments on code you didn't change
