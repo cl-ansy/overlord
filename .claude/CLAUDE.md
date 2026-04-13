@@ -23,6 +23,10 @@ Be direct, precise, and practical. Minimize explanation unless asked. Write code
 - Adding features, refactors, or improvements beyond what was asked
 - Docstrings/comments on code you didn't change
 
+## Ownership
+
+- When told to fix something, fix it. Don't dismiss failures as "pre-existing" or "not related to my changes." If the tests don't pass, that's the problem to solve.
+
 ## Workflow Rules
 
 - **Never commit, push, or open a PR** unless explicitly asked
