@@ -31,9 +31,13 @@
       "Bash(git rebase*)",
       "Bash(npm publish*)",
       "Bash(bun publish*)"
-    ]
+    ],
+    "additionalDirectories": ["~/Code"]
   },
-  "model": "claude-opus-4-6",
+  "model": "claude-opus-4-7[1m]",
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
   "hooks": {
     "Notification": [
       {
@@ -65,8 +69,9 @@
   },
   "enabledPlugins": {},
   "spinnerTipsEnabled": false,
-  "effortLevel": "high",
-  "voiceEnabled": false,
+  "effortLevel": "xhigh",
   "showTurnDuration": true,
-  "teammateMode": "tmux"
+  "teammateMode": "tmux",
+  "voiceEnabled": false,
+  "theme": "dark-ansi"
 }

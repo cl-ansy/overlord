@@ -14,15 +14,16 @@ Follow these steps in order:
 
 ### 2. Worktree & Branch Setup
 
-IMPORTANT: All work MUST happen in a git worktree so the user's current branch and working directory are never affected.
-
 - Determine the repo root: `git rev-parse --show-toplevel`
-- Fetch latest from origin: `git fetch origin`
-- Check if a branch already exists for this ticket: `git branch -a --list "*$ARGUMENTS*"`
-- Create the worktree in a sibling directory named after the ticket:
-  - If a branch exists: `git worktree add ../{TICKET_ID} {BRANCH_NAME}`
-  - If no branch exists: `git worktree add -b {TICKET_ID} ../{TICKET_ID} origin/master`
-- Tell the user where the worktree was created
+- Check the current branch: `git branch --show-current`
+- If the current branch already matches the ticket ID (contains the ticket ID string), skip worktree creation and work directly in the current directory. Tell the user you're working in-place on the existing branch.
+- Otherwise, create a worktree so the user's current branch is never affected:
+  - Fetch latest from origin: `git fetch origin`
+  - Check if a branch already exists for this ticket: `git branch -a --list "*$ARGUMENTS*"`
+  - Create the worktree in a sibling directory named after the ticket:
+    - If a branch exists: `git worktree add ../{TICKET_ID} {BRANCH_NAME}`
+    - If no branch exists: `git worktree add -b {TICKET_ID} ../{TICKET_ID} origin/master`
+  - Tell the user where the worktree was created
 
 ### 3. Examine the Codebase
 - Based on the ticket description, identify which files and modules are relevant in the worktree
@@ -36,7 +37,7 @@ IMPORTANT: All work MUST happen in a git worktree so the user's current branch a
 
 ### 5. Implement
 - Execute the approved plan step by step in the worktree
-- All file reads, edits, writes, and shell commands MUST use the worktree path, not the original repo path
+- If working in a worktree, all file reads, edits, writes, and shell commands MUST use the worktree path, not the original repo path
 - Write clean, well-structured code following the project conventions in CLAUDE.md
 - Make incremental progress - don't try to change everything at once
 - Pause after each major step to let the user review and discuss before continuing
@@ -55,6 +56,6 @@ IMPORTANT: All work MUST happen in a git worktree so the user's current branch a
 
 ### 8. Summary
 - Print a summary of all changes made (files modified/created, tests added)
-- Remind the user of the worktree location so they can navigate to it
+- If working in a worktree, remind the user of the worktree location so they can navigate to it
 - Do NOT commit or push - wait for the user to explicitly ask
-- Do NOT remove the worktree - the user will manage its lifecycle
+- If working in a worktree, do NOT remove it - the user will manage its lifecycle
