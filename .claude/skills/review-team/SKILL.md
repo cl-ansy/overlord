@@ -9,8 +9,7 @@ You (the lead) drive this entire flow. You create one shared worktree for the re
 
 ### Step 1: Find the PR (inline)
 - Determine the repo host, owner, and name from `git remote get-url origin`.
-- Try `mcp__github__list_pull_requests` first with `head: "{OWNER}:{BRANCH}"`. This is the preferred path for all hosts.
-- If that tool errors because the host is not reachable (for example an enterprise GitHub host like `github.example.com` that the default MCP server is not configured for), fall back to `gh` CLI via Bash: `gh pr list --head $ARGUMENTS --state all --json number,title,url,state,author,body`. Do not skip the MCP call based on hostname, let it fail first.
+- Run `gh pr list --head $ARGUMENTS --state all --json number,title,url,state,author,body`. `gh` auto-detects the host from the remote, including enterprise hosts like `github.example.com` (assumes `gh auth login --hostname github.example.com` has been completed).
 - If no PR is found, check if the branch exists with `git branch -a --list "*$ARGUMENTS*"` and report back, then stop.
 - Print the PR number, title, and URL for the user.
 
@@ -27,9 +26,9 @@ Remember `{WORKTREE_PATH}`. You pass it to every teammate and you delete it in S
 ### Step 3: Gather shared context (inline)
 Gather this context once so every teammate gets the same briefing:
 
-1. PR details: `mcp__github__pull_request_read` method `get`. Fall back to `gh pr view {NUMBER} --json title,body,author,state,baseRefName,headRefName,additions,deletions,changedFiles`.
+1. PR details: `gh pr view {NUMBER} --json title,body,author,state,baseRefName,headRefName,additions,deletions,changedFiles`.
 2. Jira ticket: look for a ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, fetch via the available Jira MCP tool. Capture summary, description, acceptance criteria, status. If the fetch fails, note "Jira unavailable" and proceed.
-3. Changed-files list: `mcp__github__pull_request_read` method `get_files`, or `gh pr view {NUMBER} --json files`.
+3. Changed-files list: `gh pr view {NUMBER} --json files`.
 4. Base branch: read from the PR response (usually `master` or `main`).
 
 Hold these verbatim for Step 4.

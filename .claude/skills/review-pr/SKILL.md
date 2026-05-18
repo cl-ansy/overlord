@@ -7,7 +7,7 @@ Review the pull request for branch: $ARGUMENTS
 
 ### Step 1: Find the PR (inline)
 - Determine the repo owner and name from `git remote get-url origin`
-- Use the `mcp__github__list_pull_requests` tool with `head: "{OWNER}:{BRANCH}"` to find the PR associated with the branch
+- Run `gh pr list --head $ARGUMENTS --state all --json number,title,url,state,author,body` to find the PR associated with the branch. For enterprise hosts, `gh` auto-detects the host from the remote (assuming `gh auth login --hostname github.example.com` has been completed).
 - If no PR is found, check if the branch exists with `git branch -a --list "*$ARGUMENTS*"` and report back
 - Print the PR number, title, and URL for the user
 
@@ -17,9 +17,9 @@ Use the Agent tool to spawn the `reviewer` agent with `run_in_background: true` 
 > Review PR #{NUMBER} on branch `{BRANCH}`.
 >
 > 1. First, check which branch the worktree is on by running `git branch --show-current`. If it is not `{BRANCH}`, run `git checkout {BRANCH}` to switch to the PR branch. This is critical - the worktree may start on the default branch, and you need to be on the PR branch to read the correct file contents.
-> 2. Fetch PR details using `mcp__github__pull_request_read` with method `get` (owner: {OWNER}, repo: {REPO}, pullNumber: {NUMBER})
+> 2. Fetch PR details with `gh pr view {NUMBER} --json title,body,author,state,baseRefName,headRefName,additions,deletions,changedFiles`
 > 3. Look for a Jira ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, use the Jira MCP tool to fetch the ticket details (summary, description, acceptance criteria, status). These are the source of truth for what the PR should accomplish.
-> 4. Get the diff using `mcp__github__pull_request_read` with method `get_diff` (owner: {OWNER}, repo: {REPO}, pullNumber: {NUMBER})
+> 4. Get the diff with `gh pr diff {NUMBER}`
 > 5. Read each changed file in the worktree for full context, not just the diff. For large PRs, prioritize new files first, then files with the most changes.
 > 6. Review the code using your standard review focus areas.
 > 7. Compare the actual changes against the PR description and Jira ticket (if found). Check for completeness, scope creep, drift, and missing acceptance criteria.
