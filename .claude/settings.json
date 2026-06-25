@@ -34,9 +34,11 @@
     ],
     "additionalDirectories": ["~/Code"]
   },
-  "model": "claude-opus-4-7[1m]",
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "sandbox": {
+    "enabled": true
   },
   "hooks": {
     "Notification": [
@@ -45,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "osascript -e 'display notification \"Claude needs your attention\" with title \"Claude Code\"' 2>/dev/null || true",
+            "command": "~/Code/overlord/.claude/notify.sh",
             "async": true
           }
         ]
@@ -69,9 +71,17 @@
   },
   "enabledPlugins": {},
   "spinnerTipsEnabled": false,
+<<<<<<< HEAD
   "effortLevel": "xhigh",
   "showTurnDuration": true,
   "teammateMode": "tmux",
   "voiceEnabled": false,
   "theme": "dark-ansi"
+=======
+  "effortLevel": "high",
+  "theme": "dark-ansi",
+  "showTurnDuration": true,
+  "teammateMode": "tmux",
+  "voiceEnabled": false
+>>>>>>> 318faf8 (add notify.sh for notifications and enable sandbox by default)
 }
