@@ -1,20 +1,30 @@
 # overlord
 
-Centralized configuration for AI coding agents. One repo to manage instructions, settings, and commands that get symlinked into each agent's expected location.
+Centralized configuration for AI coding agents. One repo to manage instructions, skills, commands, and settings that get symlinked into `$HOME`.
 
 ## Structure
 
 ```
 overlord/
-├── .claude/            # Claude Code agent config
-│   ├── CLAUDE.md       # Global coding standards and workflow rules
-│   ├── settings.json   # User-level settings (model, permissions, hooks)
-│   ├── statusline.sh   # Custom status line script
-│   ├── agents/         # Specialized agents (dev, qa, pm, reviewer, etc.)
-│   ├── skills/         # Auto-triggered workflows (forge, glean, obsidian, etc.)
-│   └── commands/       # Explicit slash commands (debug, refactor, test, etc.)
-└── links.sh            # Symlinks agent configs into their expected paths
+├── AGENTS.md                  # Instructions for agents editing this repo
+├── CLAUDE.md                  # @AGENTS.md
+├── links.sh                   # Mirrors home/ into $HOME
+└── home/                      # Mirrors $HOME 1:1
+    ├── AGENTS.md              # Global coding standards (agent-neutral)
+    ├── .agents/               # Agent-neutral config
+    │   ├── AGENTS-typescript.md   # Language template for project AGENTS.md files
+    │   └── skills/            # Workflows and slash commands (open SKILL.md spec)
+    └── .claude/               # Claude Code only
+        ├── CLAUDE.md          # @../AGENTS.md
+        ├── settings.json      # Permissions, hooks, model, sandbox
+        ├── statusline.sh
+        ├── notify.sh          # Desktop notification hook
+        └── agents/            # Subagents (dev, qa, pm, reviewer, ...)
 ```
+
+`home/` mirrors `$HOME` exactly, so a file at `home/.claude/foo` lands at `~/.claude/foo`. Directories shared with other tools (`.claude`, `.config`) have their children linked individually so runtime state stays put.
+
+Claude Code only discovers skills under `~/.claude`, so `links.sh` also links `~/.claude/skills` to `~/.agents/skills`. Other agents that read `~/.agents/skills` natively (Codex) need nothing extra.
 
 ## Install
 
@@ -23,14 +33,107 @@ git clone git@github.com:cl-ansy/overlord.git ~/Code/overlord
 bash ~/Code/overlord/links.sh
 ```
 
-This symlinks each agent's config directory into the location the agent reads from (e.g. `~/.claude/`).
+Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is safe.
 
 ## Customizing
 
-- Edit `.claude/CLAUDE.md` for global coding standards and workflow rules
-- Add `.md` files to `.claude/agents/` for new specialized agents
-- Add directories with `SKILL.md` to `.claude/skills/` for auto-triggered workflows
-- Add `.md` files to `.claude/commands/` for explicit slash commands
-- Per-project overrides are handled via a project-level `CLAUDE.md` that extends the global one
+- Edit `home/AGENTS.md` for global coding standards and workflow rules
+- Add directories with `SKILL.md` to `home/.agents/skills/` for workflows and slash commands
+- Add `.md` files to `home/.claude/agents/` for Claude subagents
+- Use `$ARGUMENTS` in a command or skill file to capture what's typed after the name
 
-See [.claude/README.md](.claude/README.md) for full details on agents, skills, commands, and delegation chains.
+## Agents
+
+Claude Code subagents, each with a clear role and constrained toolset.
+
+| Agent | Model | Tools | Can Spawn | Key Trait |
+|-------|-------|-------|-----------|-----------|
+| **dev** | opus | Read, Edit, Write, Bash, Glob, Grep | qa | `acceptEdits` - writes code without prompting |
+| **qa** | sonnet | Read, Edit, Write, Bash, Glob, Grep | - | Writes tests, never touches source files |
+| **pm** | sonnet | Read, Write, Glob, Grep | dev, architect | Plans and specs, manages Jira, no code |
+| **reviewer** | opus | Read, Bash, Glob, Grep | - | Read-only code review |
+| **architect** | opus | Read, Glob, Grep, Bash | - | Read-only design and system decisions |
+| **devops** | sonnet | Read, Edit, Write, Bash, Glob, Grep | - | `acceptEdits` - CI/CD, Docker, infra |
+| **docs** | sonnet | Read, Write, Edit, Glob, Grep | - | Technical writing only |
+| **postgres-schema-analyst** | - | Read, Glob, Grep, Bash | - | Read-only schema review |
+| **team-reviewer** | - | Read, Bash, Glob, Grep, SendMessage | - | Narrow-lane reviewer for `/review-team` |
+
+### Delegation chain
+
+```
+pm ──> architect   (consult on feasibility)
+pm ──> dev         (implement approved plan)
+dev ──> qa         (verify after implementation)
+review-pr skill ──> reviewer   (background PR review)
+```
+
+### Using agents
+
+**Direct delegation** - name the agent and the task:
+
+```
+"Use the dev agent to add pagination to the users endpoint"
+"Have the architect evaluate Redis vs Memcached for session caching"
+```
+
+**Chained workflows** - describe the pipeline, Claude coordinates:
+
+```
+"Have the pm spec out the notification system, then once I approve, use dev to implement it"
+```
+
+**Parallel work** - run multiple agents concurrently:
+
+```
+"In parallel: have dev fix the auth bug on feature-auth, and have qa write tests for payments"
+```
+
+**Implicit delegation** - just describe what you want, Claude picks the agent:
+
+```
+"Review the PR for feature-x"       -> triggers review-pr skill -> spawns reviewer
+"Create a ticket for fixing search"  -> triggers ticketize skill -> uses Jira MCP
+"Ship it"                            -> triggers ship skill
+```
+
+### Tips
+
+- **Be specific about scope.** "Fix the login bug" beats "fix bugs."
+- **Use pm first for big features.** Get a plan before throwing dev at something ambiguous.
+- **Let the chain work.** Dev spawns qa automatically - you don't need to ask for both.
+- **Use worktree isolation for parallel dev work** on different branches to avoid file conflicts.
+- **Review agent output before acting on it.** Agents report back, you decide next steps.
+
+## Skills
+
+Everything under `home/.agents/skills/` is a skill. Two kinds:
+
+**Auto-triggered workflows** (forge, ship, review-pr, ...) match natural language. Describe what you want or use `/skill-name`.
+
+**Explicit commands** (debug, refactor, test, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
+
+Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
+
+## Per-Project Overrides
+
+Add an `AGENTS.md` at the root of any project to extend (not replace) the global config. For Claude Code, add a `CLAUDE.md` containing `@AGENTS.md` next to it. Project rules take precedence on conflicts.
+
+A good project-level file includes:
+- **Stack specifics** - framework versions, runtime, package manager
+- **Commands** - how to run tests, typecheck, lint, dev server, build
+- **Architecture** - key directories, what lives where, naming conventions
+- **Environment** - required env vars (names only, not values), where `.env.example` is
+- **Constraints** - anything that must not change (public API shape, DB schema, etc.)
+
+Language templates live in `home/.agents/` and can be imported: `@~/.agents/AGENTS-typescript.md`.
+
+```markdown
+# Project: my-api
+
+@~/.agents/AGENTS-typescript.md
+
+- Runtime: Node 22, pnpm
+- Framework: Fastify + Zod
+- DB: Postgres via Drizzle ORM - never raw SQL
+- Tests: `pnpm test`, `pnpm typecheck`
+```
