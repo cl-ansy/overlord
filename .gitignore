@@ -1,1 +1,4 @@
 /.claude/
+
+# Claude Code writes its hosted-skill cache here via the ~/.claude/skills symlink
+home/.agents/skills/synced/
