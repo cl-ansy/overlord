@@ -133,7 +133,7 @@ Console mode, for a dedicated window. Ensure the manager is live, send `status`,
 - a ticket key, optionally followed by a repo → `delegate`
 - `approve [TICKET]`, `revise [TICKET] <notes>`, `feedback [TICKET] [notes]`, `drop [TICKET]`, `status`, `stop` → the matching command. When the ticket is omitted and exactly one ticket is waiting on the lead, use it; otherwise ask which.
 - anything else → ask whether it's a command for the manager or a question, unless it clearly is one (e.g. "looks good, go ahead on PROJ-1735" is `approve PROJ-1735`).
-Relay every report from the manager in full as it lands. Keep replies short; this window is a console, not a conversation.
+Relay every report from the manager in full as it lands, starting your reply with the report's headline line unchanged; the desktop notification shows only the first line of your message. Keep replies short; this window is a console, not a conversation.
 
 ### status
 Command `status`; relay. If no manager is live, say so and list `~/.claude/workon/index.json` if it exists.

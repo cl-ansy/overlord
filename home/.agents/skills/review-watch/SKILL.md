@@ -58,6 +58,7 @@ The work happens in a background `pr-orchestrator` agent that keeps its own cont
 4. Say the tick is running in the background and stop. The orchestrator's report arrives as a message from the agent; relay it in full when it does. Do not predict or summarize results before they arrive.
 
 ### When the report arrives
+- Start your reply with the report's headline line, unchanged. The desktop notification shows only the first line of your message.
 - Print each draft as the orchestrator wrote it, then its summary lines (reviewed, skipped and why, updated since review, failed, worktrees swept).
 - If it says a human is needed (GitHub auth, Slack access, a reviewer that failed twice), say exactly what it asked for. For `eiam_login`, offer to run `mcp__github__eiam_login` with environment `prod` from this session.
 - Ask nothing else; the user decides per draft with `post`, `skip` or `rereview`.

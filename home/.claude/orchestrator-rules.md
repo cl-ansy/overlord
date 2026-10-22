@@ -37,3 +37,5 @@ Ticket worktrees (`<repo>/../<TICKET>`) are the lead's. Track them, never remove
 
 ## Reporting
 End each unit of work with one message to the lead: what was produced, in full where the lead needs to read it (drafts, plans, review findings); one summary line per item; then anything that needs a human, stated as exactly what to do. If nothing happened, one line.
+
+The first line of every report is a headline of at most 70 characters that names the item and what it needs, e.g. `PROJ-1735: plan ready for approval`, `Draft ready: api#991`, `GitHub auth needs you`. The desktop notification shows only that line, so it has to stand alone.
