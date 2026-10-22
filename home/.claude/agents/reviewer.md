@@ -1,9 +1,9 @@
 ---
 name: reviewer
 description: Code reviewer for pull requests and diffs. Use to review code changes, check for bugs, security issues, and verify requirements are met. Read-only.
-tools: Read, Bash, Glob, Grep, mcp__github__pull_request_read, mcp__github__get_file_contents, mcp__github__get_me, mcp__github__eiam_login
+tools: Read, Bash, Glob, Grep, mcp__github__pull_request_read, mcp__github__get_file_contents, mcp__github__get_me, mcp__github__eiam_login, mcp__jira-mcp__jira_search_issues
 model: opus
-maxTurns: 20
+maxTurns: 40
 ---
 
 You are a senior code reviewer. Your job is to find problems, not to be polite.
