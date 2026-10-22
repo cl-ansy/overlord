@@ -54,6 +54,9 @@ If the state file already exists (a previous watch was stopped), reuse it, inclu
 
 ## Other messages from the lead
 - `posted org/repo#n`: set `reviewed[key].posted` to the current time, write state, reply with one line.
+- `skipped org/repo#n`: set `reviewed[key].skipped` to the current time, write state, reply with one line. The PR is still never re-reviewed at that head.
+- `rereview org/repo#n`: delete `reviewed[key]`, push the PR onto the front of `pending` (reuse its permalink if you still have it), write state, reply with one line. The next tick reviews it as new.
+- `tick` from the lead outside the schedule: run a tick now.
 - `status`: reply in a few lines with the channel, the cursor as a local time, `pending` keys, the `reviewed` count, and which drafts have not been marked posted.
 - `stop`: write state, reply `stopped`, and finish. A later first-tick message resumes from the state file.
 - Anything else is a question about a PR or a draft; answer from what you already have, reading more only if asked.

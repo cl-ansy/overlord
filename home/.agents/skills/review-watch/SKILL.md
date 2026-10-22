@@ -1,25 +1,46 @@
 ---
 name: review-watch
-description: Watch a Slack channel for PR review requests and draft reviews for them. "/review-watch" (channel defaults to team-reviews) starts a long-lived pr-orchestrator agent and schedules its own ticks every 15 minutes; the orchestrator reads the channel, hands each new PR to a reviewer subagent via the GitHub MCP, cleans up review worktrees, recovers from GitHub auth and connection failures, and returns draft reviews for approval. "/review-watch stop" ends it. Use when the user says "watch the channel for PRs", "review-watch", or wants review requests picked up automatically. Nothing is posted without the user's go-ahead.
+description: Watch a Slack channel for PR review requests and draft reviews for them. "/review-watch" (channel defaults to team-reviews) starts a long-lived pr-orchestrator agent and schedules its own ticks every 15 minutes; the orchestrator reads the channel, hands each new PR to a reviewer subagent via the GitHub MCP, cleans up review worktrees, recovers from GitHub auth and connection failures, and returns draft reviews for approval. Once started, the window is a console: post, show, skip, rereview, status, stop, list. Use when the user says "watch the channel for PRs", "review-watch", wants review requests picked up automatically, or wants to post, skip or redo one of its drafts. Nothing is posted without the user's go-ahead.
 ---
 
 PR-review watch. Arguments: $ARGUMENTS
 
-Parse the arguments as `[command] [channel]`. Commands: `start`, `tick`, `status`, `stop`, `list`; no command means `start`. The channel defaults to `team-reviews` when none is given, so a bare `/review-watch` starts the usual watch. A bare channel name means `start <channel>`. `list` (or `help`) prints the command reference and nothing else.
+Parse the arguments as `[command] [target] [notes]`. Commands: `start`, `tick`, `status`, `stop`, `list`, `post`, `show`, `skip`, `rereview`; no command means `start`. The channel defaults to `team-reviews` when none is given, so a bare `/review-watch` starts the usual watch. A bare channel name means `start <channel>`. `list` (or `help`) prints the command reference and nothing else.
+
+The watch needs a dedicated window (the schedule lives in the session), so once `start` has run, this window is a console: read each later user message as one of the commands below, typed bare, and relay every orchestrator report in full as it lands. Keep replies short. A PR target is `org/repo#n`; a bare `#n` or `n` is fine when exactly one draft awaiting a decision matches, otherwise ask which.
 
 ### list
 Print exactly this and stop; don't start or contact the orchestrator:
 
 ```
 /review-watch [channel]            start watching (default: team-reviews); ticks every 15 min
-/review-watch status               next tick, orchestrator alive?, pending, reviewed, drafts awaiting you
-/review-watch stop                 delete the schedule; orchestrator writes state and exits
-/review-watch list                 this
+                                   after this, type commands bare in this window
 
-Drafts land in the report and in ~/.claude/review-watch/drafts/. To post one, say which
-("post the draft for org/repo#123", optionally "as request changes"); it's posted from this
-session after your go-ahead, never by the orchestrator.
+status                             next tick, orchestrator alive?, pending, reviewed, drafts awaiting you
+show org/repo#n                    print the draft again
+post org/repo#n [as request-changes|comment]
+                                   post the draft from this session (confirms the text and event type first)
+skip org/repo#n                    decided, no post
+rereview org/repo#n                force a fresh review, e.g. after a new push
+stop                               delete the schedule; orchestrator writes state and exits
+list                               this
+
+Drafts also land in ~/.claude/review-watch/drafts/. Nothing is posted by the orchestrator, ever.
 ```
+
+### show <pr>
+Read the draft file for that PR (path from the orchestrator's report, or the newest matching file in `~/.claude/review-watch/drafts/`) and print it.
+
+### post <pr> [as request-changes|comment]
+1. Print the draft body, each inline comment with its `file:line`, and the event type (the argument if given, else the draft's recommendation). Ask for a one-word go-ahead. This is the gate; do not skip it.
+2. On yes, post from this session following `review-pr` Step 5: `pull_request_review_write` `create` with `commitID` = the draft header's head SHA and no `event` (pending review), `add_comment_to_pending_review` for each inline comment (`subjectType: "LINE"`, `side: "RIGHT"`), then `submit_pending` with the body and event type. If any comment fails to attach, `delete_pending` and report the error. Confirm with `pull_request_read` `method: "get_reviews"` and report the review URL.
+3. `SendMessage` the orchestrator `posted org/repo#n`.
+
+### skip <pr>
+`SendMessage` the orchestrator `skipped org/repo#n`; relay its one-line reply.
+
+### rereview <pr>
+`SendMessage` the orchestrator `rereview org/repo#n`. It forgets the previous review and queues the PR; the review runs on the next tick (or say `tick` to run one now).
 
 The work happens in a background `pr-orchestrator` agent that keeps its own context and state between ticks. This skill starts it, schedules the ticks, relays what it hands back, and posts approved drafts.
 
@@ -39,7 +60,7 @@ The work happens in a background `pr-orchestrator` agent that keeps its own cont
 ### When the report arrives
 - Print each draft as the orchestrator wrote it, then its summary lines (reviewed, skipped and why, updated since review, failed, worktrees swept).
 - If it says a human is needed (GitHub auth, Slack access, a reviewer that failed twice), say exactly what it asked for. For `eiam_login`, offer to run `mcp__github__eiam_login` with environment `prod` from this session.
-- Ask nothing else; the user will say which drafts to post.
+- Ask nothing else; the user decides per draft with `post`, `skip` or `rereview`.
 
 ### status
 `CronList` for the tick job and its next run, `ListAgents` for the orchestrator, and `SendMessage` the orchestrator `status`; relay its answer (channel, cursor time, pending, reviewed count, drafts awaiting a decision).
@@ -49,5 +70,4 @@ The work happens in a background `pr-orchestrator` agent that keeps its own cont
 2. `SendMessage` the orchestrator `stop`. It writes its state file and exits.
 3. Confirm both to the user. State stays in `~/.claude/review-watch/<channel>.json`, so a later `start` resumes from the same cursor and nothing is re-reviewed.
 
-### Posting (only on the user's explicit go-ahead)
-Post from this session, not from the orchestrator, following `review-pr` Step 5: `pull_request_review_write` `create` with `commitID` = the draft header's head SHA and no `event` (pending review), `add_comment_to_pending_review` for each inline comment (`subjectType: "LINE"`, `side: "RIGHT"`), then `submit_pending` with the body and the approved event type. If any comment fails to attach, `delete_pending` and report the error. Confirm with `pull_request_read` `method: "get_reviews"` and report the review URL. Then `SendMessage` the orchestrator `posted org/repo#n` so it marks the draft as posted.
+Posting happens only through `post` above, never from the orchestrator.
