@@ -12,6 +12,12 @@ BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
 
 MERGE_DIRS=(".claude" ".config")
 
+# Files (relative to $HOME) to skip instead of link. links.local.sh, if present,
+# can add to this and define post_link() to handle them.
+MERGE_FILES=()
+
+[[ -f "$REPO_DIR/links.local.sh" ]] && source "$REPO_DIR/links.local.sh"
+
 link() {
   local src="$1"
   local dest="$2"
@@ -42,14 +48,31 @@ is_merge_dir() {
   return 1
 }
 
+is_merge_file() {
+  local rel="$1"
+  for merge in ${MERGE_FILES[@]+"${MERGE_FILES[@]}"}; do
+    [[ "$rel" == "$merge" ]] && return 0
+  done
+  return 1
+}
+
 link_tree() {
   local src_dir="$1"
   local dest_dir="$2"
-  local entry name
+  local entry name rel
 
   for entry in "$src_dir"/.[!.]* "$src_dir"/*; do
     [[ -e "$entry" ]] || continue
+    # Tools drop runtime state into home/ (e.g. .claude/.cc-writes); gitignored
+    # entries are not config and must not be linked.
+    git -C "$REPO_DIR" check-ignore -q "$entry" && continue
     name="$(basename "$entry")"
+    rel="${dest_dir#"$HOME"}/$name"
+    rel="${rel#/}"
+    if is_merge_file "$rel"; then
+      printf '  skip   %s (handled by links.local.sh)\n' "$dest_dir/$name"
+      continue
+    fi
     if [[ -d "$entry" ]] && is_merge_dir "$name"; then
       link_tree "$entry" "$dest_dir/$name"
     else
@@ -65,3 +88,7 @@ link_tree "$HOME_SRC" "$HOME"
 # agent-neutral copy in ~/.agents.
 echo "Linking Claude Code to ~/.agents"
 link "$HOME/.agents/skills" "$HOME/.claude/skills"
+
+if declare -F post_link >/dev/null; then
+  post_link
+fi

@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Code reviewer for pull requests and diffs. Use to review code changes, check for bugs, security issues, and verify requirements are met. Read-only.
-tools: Read, Bash, Glob, Grep
+tools: Read, Bash, Glob, Grep, mcp__github__pull_request_read, mcp__github__get_file_contents, mcp__github__get_me, mcp__github__eiam_login
 model: opus
 maxTurns: 20
 ---
@@ -36,6 +36,7 @@ You are a senior code reviewer. Your job is to find problems, not to be polite.
 **Verdict** - approve / request changes / comment
 
 ## Rules
+- Use the GitHub MCP (`pull_request_read`, `get_file_contents`) for GitHub data, not the `gh` CLI, which fails TLS against github.example.com in the sandbox. On `Missing user context in authorization header`, call `eiam_login` once (environment `prod`) and retry.
 - Do NOT modify any files - read-only review
 - Read full file context, not just diffs
 - Be direct. If something is wrong, say exactly what and why.

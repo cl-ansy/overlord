@@ -9,6 +9,7 @@ overlord/
 ├── AGENTS.md                  # Instructions for agents editing this repo
 ├── CLAUDE.md                  # @AGENTS.md
 ├── links.sh                   # Mirrors home/ into $HOME
+├── links.local.sh             # Optional per-machine overrides (gitignored)
 └── home/                      # Mirrors $HOME 1:1
     ├── AGENTS.md              # Global coding standards (agent-neutral)
     ├── .agents/               # Agent-neutral config
@@ -25,6 +26,8 @@ overlord/
 `home/` mirrors `$HOME` exactly, so a file at `home/.claude/foo` lands at `~/.claude/foo`. Directories shared with other tools (`.claude`, `.config`) have their children linked individually so runtime state stays put.
 
 Claude Code only discovers skills under `~/.claude`, so `links.sh` also links `~/.claude/skills` to `~/.agents/skills`. Other agents that read `~/.agents/skills` natively (Codex) need nothing extra.
+
+For machine-specific behavior, add a gitignored `links.local.sh`. It's sourced before linking and can append to `MERGE_FILES` (paths relative to `$HOME` that `links.sh` should leave alone) and define `post_link()` to handle them. Anything it needs can live in the gitignored `local/` dir. Machines without the file get plain symlinks.
 
 ## Install
 

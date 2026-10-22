@@ -7,9 +7,14 @@ Review the pull request for branch: $ARGUMENTS
 
 You (the lead) drive this entire flow. You create one shared worktree for the review, hand it to every teammate, wait for their findings, then synthesize a single review. Teammates are read-only specialists. Do not let any teammate mutate the worktree, commit, or push.
 
+### GitHub access
+Use the GitHub MCP (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `gh` fails TLS verification against github.example.com inside the sandbox and needs the sandbox disabled, which stalls unattended runs. Local git commands are fine.
+- If a call returns `Missing user context in authorization header`, call `mcp__github__eiam_login` once (environment `prod`) and retry.
+- Fall back to `gh` only if the MCP is unavailable, and tell the user that is what happened.
+
 ### Step 1: Find the PR (inline)
 - Determine the repo host, owner, and name from `git remote get-url origin`.
-- Run `gh pr list --head $ARGUMENTS --state all --json number,title,url,state,author,body`. `gh` auto-detects the host from the remote, including enterprise hosts like `github.example.com` (assumes `gh auth login --hostname github.example.com` has been completed).
+- Call `mcp__github__list_pull_requests` with `owner`, `repo`, `head: "{OWNER}:$ARGUMENTS"`, `state: "all"`. If that returns nothing, retry with `mcp__github__search_pull_requests` using `repo:{OWNER}/{REPO} head:$ARGUMENTS`.
 - If no PR is found, check if the branch exists with `git branch -a --list "*$ARGUMENTS*"` and report back, then stop.
 - Print the PR number, title, and URL for the user.
 
@@ -26,9 +31,9 @@ Remember `{WORKTREE_PATH}`. You pass it to every teammate and you delete it in S
 ### Step 3: Gather shared context (inline)
 Gather this context once so every teammate gets the same briefing:
 
-1. PR details: `gh pr view {NUMBER} --json title,body,author,state,baseRefName,headRefName,additions,deletions,changedFiles`.
+1. PR details: `mcp__github__pull_request_read` with `method: "get"`.
 2. Jira ticket: look for a ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, fetch via the available Jira MCP tool. Capture summary, description, acceptance criteria, status. If the fetch fails, note "Jira unavailable" and proceed.
-3. Changed-files list: `gh pr view {NUMBER} --json files`.
+3. Changed-files list: `mcp__github__pull_request_read` with `method: "get_files"`.
 4. Base branch: read from the PR response (usually `master` or `main`).
 
 Hold these verbatim for Step 4.

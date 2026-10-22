@@ -95,6 +95,15 @@ Grep the result for phrases used more than twice: "which is what", "the real X",
 "that means". Three of the same construction in one document reads mechanical
 even when each instance is fine.
 
+### 9. Causal-chain comma splices
+
+"X, so Y" and "X, which means Y" used as connective glue between clauses that
+don't need a stated causal link, repeated across a document until every other
+sentence is a two-clause chain. Split into two sentences, or cut the link word
+and let the causality stay implicit when the reader can infer it. Keep "so"
+when the causality actually is the point being made, not just a way to avoid a
+period.
+
 ## What to preserve
 
 - **Every number, measurement, file path, ticket ID, code identifier, and
@@ -129,8 +138,9 @@ even when each instance is fine.
    rewriting wholesale, so structure and numbers survive.
 2. Rewrite. Prefer editing the specific phrases over regenerating paragraphs;
    regeneration is where facts get dropped.
-3. Grep the result for `—`, the label patterns, and any construction now
-   appearing three or more times.
+3. Grep the result for `—`, the label patterns, any construction now
+   appearing three or more times, and the density of "X, so Y" / "X, which
+   means Y" comma splices.
 4. Report: file path, roughly how many phrases changed, and the categories hit
    (e.g. "6 em dashes, 4 throat-clearing openers, 2 template labels"). Call out
    anything deliberately left alone and why.
