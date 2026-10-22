@@ -1,9 +1,13 @@
 ---
 name: workon
-description: Work on a Jira ticket - fetches details, checks the ticket still holds, sets up a worktree, then plans and implements with approval gates. Use when the user says "work on TICKET-123", "pick up this ticket", or references a Jira issue to implement.
+description: Work on a Jira ticket - fetches details, checks the ticket still holds, sets up a worktree, then plans and implements with approval gates. Runs inline by default; "/workon delegate TICKET" hands the ticket to a background workon-orchestrator that manages several tickets at once, "/workon manage" turns the current window into a console for it, and "/workon feedback TICKET" has the agents address review notes and PR comments. Also status/approve/revise/drop/stop. Use when the user says "work on TICKET-123", "pick up this ticket", or references a Jira issue to implement.
 ---
 
 Work on Jira ticket: $ARGUMENTS
+
+Parse the arguments as `[command] [TICKET] [repo] [notes]`. A bare ticket key runs **inline mode** below, in this session, with no orchestrator. Commands `delegate`, `manage`, `status`, `approve`, `revise`, `feedback`, `drop`, `stop` are **orchestrator mode**, at the end.
+
+## Inline mode
 
 Follow these steps in order:
 
@@ -89,3 +93,36 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - If working in a worktree, remind the user of the worktree location so they can navigate to it
 - Do NOT commit or push - wait for the user to explicitly ask
 - If working in a worktree, do NOT remove it - the user will manage its lifecycle
+
+## Orchestrator mode
+
+A background `workon-orchestrator` agent manages delegated tickets: the same validate, plan, build, test and review steps as above, run by subagents with a review-fix loop, several tickets at once, one build per repo at a time. The gates are the same two: plan approval and the final result. This skill starts it, forwards commands, and relays its reports. Nothing is committed or pushed by anyone but the user.
+
+### Ensuring the manager is live
+`ListAgents`. If no agent named `workon-orchestrator` is live, spawn one: `subagent_type: "workon-orchestrator"`, `name: "workon-orchestrator"`, prompt `You manage delegated /workon tickets for this session. Reload ~/.claude/workon/index.json if it exists and resume any ticket that was mid-stage. Then: <the command below>`. Otherwise `SendMessage` the command to it.
+
+### Resolving the repo for a ticket
+In order: an explicit `[repo]` argument (a path, or a directory name under `~/Code`); else `git rev-parse --show-toplevel` from the current directory; else, if the ticket is already in `~/.claude/workon/index.json`, its recorded repo; else ask the user. Never guess from the ticket text.
+
+### delegate TICKET [repo]
+- Command: `start TICKET repo=<root>`.
+- Tell the user it's running in the background and stop. Reports arrive as messages from the agent: the validation verdict (if not Valid), the plan to approve, and the final result. Relay each in full when it lands; don't predict results.
+
+### manage
+Console mode, for a dedicated window. Ensure the manager is live, send `status`, relay it, then tell the user this window now takes orchestrator commands directly. From then on, until the user says otherwise, read each of their messages in this session as a command:
+- a ticket key, optionally followed by a repo → `delegate`
+- `approve [TICKET]`, `revise [TICKET] <notes>`, `feedback [TICKET] [notes]`, `drop [TICKET]`, `status`, `stop` → the matching command. When the ticket is omitted and exactly one ticket is waiting on the lead, use it; otherwise ask which.
+- anything else → ask whether it's a command for the manager or a question, unless it clearly is one (e.g. "looks good, go ahead on PROJ-1735" is `approve PROJ-1735`).
+Relay every report from the manager in full as it lands. Keep replies short; this window is a console, not a conversation.
+
+### status
+Command `status`; relay. If no manager is live, say so and list `~/.claude/workon/index.json` if it exists.
+
+### approve TICKET, revise TICKET <notes>, drop TICKET
+Forward as `approve TICKET`, `revise TICKET <notes>`, `drop TICKET`. Relay the reply. Natural-language approvals ("looks good, go ahead on PROJ-1735") count; turn them into the command.
+
+### feedback TICKET [notes]
+For a ticket at READY (or dropped) whose code the user has reviewed, or whose PR has review comments. Forward as `feedback TICKET <notes>`. The manager combines the notes with unresolved review threads on the ticket's open PR, has `dev` address each one (or explain why it's wrong), re-runs tests and review, and reports back with what was done per thread. Replying on GitHub and resolving threads stays with the user.
+
+### stop
+Command `stop`. The manager writes state and exits. Delegated tickets keep their worktrees and resume from `index.json` the next time any orchestrator command runs.
