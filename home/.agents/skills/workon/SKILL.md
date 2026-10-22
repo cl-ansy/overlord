@@ -5,7 +5,27 @@ description: Work on a Jira ticket - fetches details, checks the ticket still ho
 
 Work on Jira ticket: $ARGUMENTS
 
-Parse the arguments as `[command] [TICKET] [repo] [notes]`. A bare ticket key runs **inline mode** below, in this session, with no orchestrator. Commands `delegate`, `manage`, `status`, `approve`, `revise`, `feedback`, `drop`, `stop` are **orchestrator mode**, at the end.
+Parse the arguments as `[command] [TICKET] [repo] [notes]`. A bare ticket key runs **inline mode** below, in this session, with no orchestrator. Commands `delegate`, `manage`, `status`, `approve`, `revise`, `feedback`, `drop`, `stop` are **orchestrator mode**, at the end. `list` (or `help`, or no arguments) prints the command reference and nothing else.
+
+### list
+Print exactly this and stop; don't start or contact the orchestrator:
+
+```
+/workon TICKET                     work the ticket here, in this session (no orchestrator)
+
+/workon delegate TICKET [repo]     hand the ticket to the background manager
+/workon manage                     turn this window into a console; then type commands bare
+/workon status                     every delegated ticket: stage, waiting on, worktree
+/workon approve TICKET             approve the plan (or proceed on a Partly valid verdict)
+/workon revise TICKET <notes>      redo the plan, or one more fix round on a READY ticket
+/workon feedback TICKET [notes]    address your notes plus unresolved PR review comments
+/workon drop TICKET                stop tracking the ticket; the worktree stays
+/workon stop                       manager writes state and exits; tickets resume later
+/workon list                       this
+
+repo: a directory name under ~/Code or a path; needed when this window isn't in the repo.
+In manage mode, omit "/workon" and the ticket when only one ticket is waiting on you.
+```
 
 ## Inline mode
 

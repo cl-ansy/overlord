@@ -5,7 +5,21 @@ description: Watch a Slack channel for PR review requests and draft reviews for 
 
 PR-review watch. Arguments: $ARGUMENTS
 
-Parse the arguments as `[command] [channel]`. Commands: `start`, `tick`, `status`, `stop`; no command means `start`. The channel defaults to `team-reviews` when none is given, so a bare `/review-watch` starts the usual watch. A bare channel name means `start <channel>`.
+Parse the arguments as `[command] [channel]`. Commands: `start`, `tick`, `status`, `stop`, `list`; no command means `start`. The channel defaults to `team-reviews` when none is given, so a bare `/review-watch` starts the usual watch. A bare channel name means `start <channel>`. `list` (or `help`) prints the command reference and nothing else.
+
+### list
+Print exactly this and stop; don't start or contact the orchestrator:
+
+```
+/review-watch [channel]            start watching (default: team-reviews); ticks every 15 min
+/review-watch status               next tick, orchestrator alive?, pending, reviewed, drafts awaiting you
+/review-watch stop                 delete the schedule; orchestrator writes state and exits
+/review-watch list                 this
+
+Drafts land in the report and in ~/.claude/review-watch/drafts/. To post one, say which
+("post the draft for org/repo#123", optionally "as request changes"); it's posted from this
+session after your go-ahead, never by the orchestrator.
+```
 
 The work happens in a background `pr-orchestrator` agent that keeps its own context and state between ticks. This skill starts it, schedules the ticks, relays what it hands back, and posts approved drafts.
 
