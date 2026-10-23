@@ -16,7 +16,7 @@ claude --agent tuios-work-orchestrator
                                    this pane is not inside the repo)
 
 Then:  ctrl+b d                    detach, everything keeps running
-       ctrl+b i                    the Inbox: plan approval and "commit?" arrive as questions, digits answer
+       ctrl+b i                    the Inbox: the manager's last line is its question; r on that row replies to it
        ctrl+b /                    jump to a ticket's session: its dev pane is tab 1, the reviewer tab 2
        ctrl+b v  (in the dev pane) the ticket's diff; leave notes there and send them to the dev
        type into the work pane     status, approve, revise, feedback, commit, push, pr, drop, cleanup, stop, list
