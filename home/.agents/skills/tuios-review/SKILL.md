@@ -35,7 +35,7 @@ git -C "$CHECKOUT" rev-parse HEAD        # must equal the head SHA from step 1
 If the checkout already exists, a review of this PR is open or was left behind: say so and offer `tuios attach reviews` or removing it. If creating it fails, fall back to MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so.
 
 ```sh
-tuios start-agent claude --name review-<repo>-<n> -s reviews --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model opus
+tuios start-agent claude --name review-<repo>-<n> -s reviews --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model fable
 tuios wait-for agent-state -s reviews -w review-<repo>-<n> --until done,idle,errored,needs_input --timeout 1200000
 ```
 
