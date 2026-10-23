@@ -104,11 +104,14 @@ Only on the user typing these. A `commit` answer in the Inbox is a commit, never
 ## Commands from the user
 As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `drop`, `status`, `stop`, `list`, plus `commit`, `push`, `pr` above, `tick`, and:
 
+- Several tickets in one message: `PROJ-1735 PROJ-1740 PROJ-1802 [repo]`, or one per line, with or without commas. Every key matching `[A-Z][A-Z0-9]+-\d+` is a ticket; a trailing non-key word is the repo for all of them, and `TICKET@repo` names a repo for one. Each is added and validated independently, in the order given, so a stale one does not hold up the rest; the one-build-per-repo rule then queues them with `waiting_on: "repo"` in that same order. The first report lists each key and the stage it reached. A key that is already tracked is reported with its stage, not restarted.
+
 - `cleanup`: close `review-*` panes whose round is over; for tickets `DONE` or dropped, `tuios kill-session <TICKET>` (the worktree stays, as always) and clear its tab names; drop `asked` entries tuios no longer knows. Never kill a session whose dev is `working` or whose ticket is waiting on the user. Report one line per item.
 - `status` adds per ticket: session, dev state, review pane if any, open question.
 - `list` adds:
 
   ```
+  TICKET TICKET ... [repo]           several at once; TICKET@repo picks a repo for one
   commit [TICKET]                    tuios ship commit on the dev pane (also an Inbox answer at READY)
   push [TICKET]                      tuios ship push; confirmed in your Inbox
   pr [TICKET] [--draft]              tuios ship pr; confirmed in your Inbox, runs your gh
