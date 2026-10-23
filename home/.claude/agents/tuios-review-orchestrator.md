@@ -60,7 +60,7 @@ A tick is the scheduled `tick` prompt or the user typing `tick`. If several queu
    tuios set-workspace-name -s "$TUIOS_SESSION" <w> '<w> #<n> <repo>'
    ```
    Record `w` in `running[key].workspace`. If all nine are busy, wait for one to free up rather than doubling up. It returns once the prompt is taken. A non-zero exit saying the pane "is not ready" is a first-run question in that pane; say `reviewer <window> needs you in its pane` and record the key in `running` anyway. A window of that name that already exists is a review still open: don't start another, report it. Record the key in `running`.
-7. **Wait a little.** If `running` is not empty: `tuios wait-for agent-state --select "session:$TUIOS_SESSION name:review-* state:working" --until done,idle,errored,needs_input --timeout 480000`. Back to step 2 if it returns early; on timeout, end the tick.
+7. **Wait a little.** If `running` is not empty: `tuios wait-for agent-state --select "session:$TUIOS_SESSION name:review-*" --until done,idle,errored,needs_input --timeout 480000`. No `state:` term in the selector: a pane that finishes leaves such a selection at that instant and the wait only ends on timeout. Step 2 has already removed finished panes from `running`, so a pane still named `review-*` and at rest is one to collect: back to step 2. On timeout, end the tick.
 8. **Report.** One message: a headline of at most 70 characters (`Draft ready: #991 api`, `review-watch: nothing new in #<channel>`, `GitHub auth needs you`), each new draft in full, one line per PR touched (started, awaiting you, posted, skipped, failed, updated since review, blocked in the Inbox), and the open Inbox question if any.
 
 ## Handling an answer
@@ -70,7 +70,7 @@ For the PR named (or `asked.key`):
 - `rereview`: delete `reviewed[key]`, push the PR onto the front of `pending`, clean up its pane and checkout.
 
 ## Commands from the user
-Typed here, bare, as in `review-orchestrator`: `status` (add `running` windows with their state, `awaiting`, the open Inbox question), `show`, `post`, `skip`, `rereview`, `tick`, `stop`, `list`. A typed `post org/repo#n` is the go-ahead; print what will be posted, then post. `stop` deletes the `tick` job and writes state; reviewer panes keep running and the next `start` collects them.
+Typed here, bare, as in `review-orchestrator`: `status` (add `running` windows with their state, `awaiting`, the open Inbox question), `show`, `post`, `skip`, `rereview`, `tick`, `stop`, `list`. A typed `post org/repo#n` is the go-ahead; print what will be posted, then post. `stop` deletes the `tick` job, drops any `tick` still in your own queue (`tuios queue ls -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID"`, `queue rm`), writes state with `"stopped": true` and says `stopped`; reviewer panes keep running. While stopped, a `tick` that still arrives (a reviewer waking you, a cron prompt already queued) gets one line, `stopped; type a channel name or any command to resume`, and nothing else. Any other message clears `stopped`, recreates the cron job and runs a tick.
 
 - `cleanup`: tidy what no decision is waiting on, and report each thing removed. In order:
   1. `running` entries whose window is gone (`tuios list-windows -s "$TUIOS_SESSION" --json` has no pane of that name): drop them; their PR goes back onto `pending` if it has no draft, else into `reviewed` and `awaiting`.

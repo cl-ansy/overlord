@@ -8,6 +8,10 @@
 #
 # NOTIFY_DRY_RUN=1 prints what would be sent instead of sending it.
 
+# Inside a tuios pane the daemon's after-agent-state hook notifies instead
+# (~/.config/tuios/hooks/agent-alert.sh), so don't notify twice.
+[ "${TUIOS_ENV:-}" = "1" ] && exit 0
+
 payload="$(cat)"
 field() { printf '%s' "$payload" | jq -r "$1 // empty" 2>/dev/null; }
 
