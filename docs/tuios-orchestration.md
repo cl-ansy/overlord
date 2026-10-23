@@ -1,12 +1,12 @@
 # Plan: move agent orchestration onto tuios
 
-Status: proposed, 2026-10-22. Nothing below is built yet. The current Claude-Code-native version (background subagents, cron ticks, state files) is committed on `main` (commits `1037b16` through `aac354d`, 2026-10-22) and keeps working until this replaces it.
+Status: Phase 0 and Phase 1 built 2026-10-23 (see "Built so far" at the end; it overrides the sections above it where they differ). Phase 2 not started. The Claude-native version (`claude --agent review-orchestrator`, `claude --agent work-orchestrator`, commit `f7c93df`) stays in place; the tuios versions are separate `tuios-*` skills, so either can be used.
 
 ## Why
 
 Today's `review-watch` and `work` orchestrators are Claude Code `Agent` subagents: invisible, non-interactive, driven by `/loop` cron ticks and `SendMessage`, with hand-rolled state files, respawn logic, worktree hygiene and a notification hook that scrapes the transcript. The goal is to see every worker in its own pane, type into it when needed, and stop depending on Claude Code internals for the orchestration layer so overlord stays agent-agnostic.
 
-tuios (installed: 0.9.3 at `/opt/homebrew/bin/tuios`; docs describe 0.10.1 at https://tuios.dev/docs/) is a daemon-backed terminal window manager built for exactly this. Everything in the table below was verified present in the installed version with `tuios <cmd> --help`.
+tuios (installed: 0.10.1 at `/opt/homebrew/bin/tuios`; docs at https://tuios.dev/docs/) is a daemon-backed terminal window manager built for exactly this. Everything in the table below was verified present in the installed version with `tuios <cmd> --help`.
 
 ## What tuios replaces
 
@@ -150,3 +150,33 @@ without asking. Constraints:
 If something in the plan turns out wrong against the real tuios behavior, say so and propose the
 change rather than working around it silently.
 ```
+
+## Built so far (2026-10-23)
+
+What exists, and where it differs from the sections above. The skill files are the spec; this is the map.
+
+### Names and layout
+- Prefix, not suffix: `tuios-review` (one PR in a pane), `tuios-review-watch` (the Slack loop), later `tuios-work`. They sit next to `tuios`, the stub `tuios integration install claude-code` writes into `~/.claude/skills/` (which is this repo's `home/.agents/skills/`, so it is tracked).
+- The Claude-native skills were renamed first: `review-pr` → `review`, `workon` → `work`, `pr-orchestrator` → `review-orchestrator`, `workon-orchestrator` → `work-orchestrator`. The tuios skills do not replace them; Phase 3 decides what to drop.
+- Shared references live under `home/.agents/skills/tuios-review/references/`: `reviewer-prompt.md` (what a reviewer pane is told) and `draft-and-post.md` (draft format, voice, the Inbox gate, the `review` Step 5 posting flow, cleanup). `tuios-review-watch/references/orchestrator.md` is the orchestrator pane's prompt; `tuios-review-watch/scripts/tick.sh` is the ticker.
+- tuios config is not in overlord. `~/.config/tuios` is owned by `~/Code/dotfiles` (`home/.config/tuios/`: the existing `config.toml`, `config.d/agents.toml` with `[hooks] after-agent-state` and `[agents.approvals]`, `hooks/agent-alert.sh` for desktop notifications). Linked by that repo's `links.sh`, which links whole `~/.config/<tool>` directories.
+
+### Things the plan got wrong against tuios 0.10.1
+- There is no `tuios --skill hooks`; hooks are in `tuios --skill config`. `[hooks]` is read at daemon start, so a change needs `tuios kill-server` then `tuios start-server`.
+- `brew upgrade` does not restart the daemon. A 0.9.3 daemon kept running after the upgrade and refused 0.10.1 flags (`capture-pane --trim`); `tuios kill-server` could not find its pid and it had to be killed by hand.
+- Claude Code's sandbox blocks unix sockets, so a `claude` pane under tuios cannot run `tuios` at all (`Permission denied connecting to the TUIOS daemon socket`). The fix is `sandbox.network.allowUnixSockets` with the socket's real path, `/private/tmp/tuios-<uid>/tuios.sock`; the `/tmp/...` spelling and globs do not match, and `excludedCommands` leaves `$(…)` and `&&` shapes sandboxed. The path carries the uid, so it lives in the gitignored `local/settings.overlay.json`, which `local/claude-settings.py apply` adds and `export` strips. The `tuios agent-hook` groups the integration writes are preserved the same way as the org hooks.
+- Nothing re-triggers an interactive `claude` pane, and a Bash call caps a blocking wait at 10 minutes. So the orchestrator does not loop: a `ticker` pane runs `tick.sh`, which `tuios ask-agent`s the `watch` pane every 15 minutes. `ask-agent` waits while the orchestrator is mid-tick and refuses a pane on `needs_input`, so ticks serialize and never answer a prompt. Each tick ends at the orchestrator's prompt; in-tick waits are `wait-for agent-state --select … --timeout 480000`.
+- A pane holds one open `ask-human` at a time (a new question replaces it), so drafts queue in `awaiting` and are asked one by one with `--no-wait`; the answer is collected on the next tick with `ask-human --request-id`. The draft text is mailed to `human` with `--attach`, since an Inbox row shows 160 bytes.
+- Reviewers are not tuios worktree sessions. `tuios worktree new` needs a branch and leaves it behind, and mail rings do not cross sessions. Instead the orchestrator makes the same detached checkout the Claude-native version makes (`~/Code/dump/worktrees/review-<repo>-<n>`, `git worktree add --detach … FETCH_HEAD`) and runs `tuios start-agent claude --cwd <checkout> -s reviews --name review-<repo>-<n> -- --model opus`. Everything is in one session, `wait-for agent-state --select 'session:reviews name:review-*'` sees all of them, and cleanup is `close-window` plus `git worktree remove --force`.
+- `ask-human --json` returned exit 0 with `"status": "pending"` on the old daemon; on 0.10.1 without `--json` it exits 2 as documented. The skills use the exit code.
+- Panes start with the org default model (Sonnet 5.5), not the user's `fable`; reviewers get `-- --model opus` explicitly.
+
+### Phase 0 record
+- 0.10.1 installed, integration `claude-code` installed (v3), daemon restarted on the new binary, `tuios doctor agents` clean.
+- Hand tests passed on the new daemon: `start-agent claude --prompt`, state reported through the hooks (`Done` row in the Inbox), `ask-human` exit 2 with a request id, `worktree new` / `worktree rm --force` (leaves the branch, as documented), `ask-agent`, `capture-pane`, `set-window --name`. One `ask-agent` after a promptless `start-agent` stalled with the text in the input box; `start-agent --prompt` never did.
+- `local/claude-settings.py`: `tuios agent-hook` added to the preserved hook markers; overlay support added; `apply --dry-run` adds only the socket entry, `export --dry-run` is a no-op, `strip(apply(repo)) == repo` checked.
+
+### Phase 1 verification still to do
+Run by the person after `links.sh` (overlord and dotfiles) and a daemon restart:
+1. `/tuios-review <a small open PR>` from a Claude session: reviewer pane visible in `reviews`, draft and report files written, Inbox question, nothing posted until `post`.
+2. `/tuios-review-watch`: `watch` and `ticker` panes up, a real request in the channel ends with a reviewer pane, a draft, an Inbox question, a posted review after `post`, and the checkout removed.

@@ -115,6 +115,8 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 **Explicit commands** (debug, refactor, test, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
+**tuios variants** (`tuios-review`, `tuios-review-watch`) run the same reviews with every worker in a visible [tuios](https://tuios.dev) pane and decisions in its Inbox, instead of background subagents and chat go-aheads. They share `tuios-review/references/` for the reviewer prompt and the draft and posting rules. tuios itself is configured from the dotfiles repo (`~/.config/tuios`); the sandbox needs the daemon socket allowed (`sandbox.network.allowUnixSockets`), which is machine-local. See `docs/tuios-orchestration.md`.
+
 Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
 
 ## Per-Project Overrides

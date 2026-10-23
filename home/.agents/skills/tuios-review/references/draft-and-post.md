@@ -75,4 +75,4 @@ Before posting, re-read the PR head with `pull_request_read` `method: "get"`. If
 ## After the decision
 
 - Record it: `posted` or `skipped` with the time, next to the head SHA, so the PR is never re-reviewed at that head.
-- Reviewer pane cleanup: a worktree review is `tuios worktree rm <session> --force` (the checkout holds nothing of the person's) and then `git -C <repo> branch -D pr-<n>` (tuios never deletes branches; `pr-*` is the only branch name a review creates). An mcp-only review is `tuios close-window -s <session> <window>`. Leave the pane open until the decision so the person can read it.
+- Reviewer pane cleanup: `tuios close-window -s <session> review-<repo>-<n>`, then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete. Leave the pane open until the decision so the person can read it.
