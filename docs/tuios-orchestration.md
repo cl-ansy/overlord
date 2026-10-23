@@ -4,7 +4,7 @@ Status: proposed, 2026-10-22. Nothing below is built yet. The current Claude-Cod
 
 ## Why
 
-Today's `review-watch` and `workon` orchestrators are Claude Code `Agent` subagents: invisible, non-interactive, driven by `/loop` cron ticks and `SendMessage`, with hand-rolled state files, respawn logic, worktree hygiene and a notification hook that scrapes the transcript. The goal is to see every worker in its own pane, type into it when needed, and stop depending on Claude Code internals for the orchestration layer so overlord stays agent-agnostic.
+Today's `review-watch` and `work` orchestrators are Claude Code `Agent` subagents: invisible, non-interactive, driven by `/loop` cron ticks and `SendMessage`, with hand-rolled state files, respawn logic, worktree hygiene and a notification hook that scrapes the transcript. The goal is to see every worker in its own pane, type into it when needed, and stop depending on Claude Code internals for the orchestration layer so overlord stays agent-agnostic.
 
 tuios (installed: 0.9.3 at `/opt/homebrew/bin/tuios`; docs describe 0.10.1 at https://tuios.dev/docs/) is a daemon-backed terminal window manager built for exactly this. Everything in the table below was verified present in the installed version with `tuios <cmd> --help`.
 
@@ -39,18 +39,18 @@ The orchestrator pane runs a loop (its prompt is today's `home/.claude/agents/pr
 1. Read Slack (`#team-reviews`, id `C0123456789`) since the last `ts` with the Slack MCP. A request is a message with a `github.example.com/<org>/<repo>/pull/<n>` link plus a mention of me, a `<!subteam^…>` ping, or a `:pr-…:`/`:eyes:` emoji. Skip my own posts and my own PRs (GitHub login `my-login`), drafts, closed, and PRs already reviewed at the same head SHA. Cursor can stay in a small JSON file or the pane's own memory; tuios does not persist agent state across daemon restarts.
 2. Per PR: `tuios start-agent claude --name review-<repo>-<n> --cwd ~/Code/<repo> -s reviews --no-focus --prompt '<reviewer prompt>'` (if no local clone, `--cwd ~` and the prompt says MCP-only). The reviewer prompt is the one in `pr-orchestrator.md` step 3, plus: "when done, write the draft to `~/.claude/review-watch/drafts/<org>-<repo>-<n>-<sha>.md` and `tuios send-agent-message -s reviews -w <orchestrator pane> --attach <draft> 'done <org/repo#n>'`".
 3. `tuios wait-for agent-message -s reviews -w "$TUIOS_PANE_ID" --timeout …`, read it, then `tuios ask-human 'Post review for <repo>#<n>?' -o post -o request-changes -o skip -o show`.
-4. On `post`/`request-changes`, post from the orchestrator pane via the GitHub MCP, same flow as `review-pr` Step 5: `pull_request_review_write create` (pending, `commitID` = head SHA), `add_comment_to_pending_review` per inline comment (`subjectType LINE`, `side RIGHT`), `submit_pending`; verify with `get_reviews`. `show` prints the draft and asks again.
+4. On `post`/`request-changes`, post from the orchestrator pane via the GitHub MCP, same flow as `review` Step 5: `pull_request_review_write create` (pending, `commitID` = head SHA), `add_comment_to_pending_review` per inline comment (`subjectType LINE`, `side RIGHT`), `submit_pending`; verify with `get_reviews`. `show` prints the draft and asks again.
 5. After each reviewer: `tuios close-window -s reviews -w review-<repo>-<n>` (or leave it for the user to read, configurable), and `git -C <repo> worktree prune` is not needed because no worktree was created for a cwd review. If reviews should run in isolated worktrees, use `tuios worktree new review/<n> --repo ~/Code/<repo> --agent claude --detach` and `worktree rm --force` afterwards.
 
 Hooks for notifications (tuios config, `[hooks]`): `after-agent-state` → desktop notification when `$TUIOS_AGENT_STATE` is `needs_input` or `errored`, naming `$TUIOS_WINDOW_NAME`. The Inbox already collects questions, so the notification is a nudge, not the record.
 
-### workon on tuios (conductor pattern)
+### work on tuios (conductor pattern)
 
-The orchestrator pane runs the manager loop (today's `home/.claude/agents/workon-orchestrator.md` minus state/respawn/hygiene); tickets arrive by the user typing into that pane, or via a `tasks.txt` as in the `conductor.sh` recipe.
+The orchestrator pane runs the manager loop (today's `home/.claude/agents/work-orchestrator.md` minus state/respawn/hygiene); tickets arrive by the user typing into that pane, or via a `tasks.txt` as in the `conductor.sh` recipe.
 
 Per ticket `TICKET` in repo `R`:
 
-1. **Validate + plan:** `tuios worktree new TICKET --repo ~/Code/R --name TICKET --agent claude --detach`, then `tuios ask-agent -s TICKET -w <pane> '<validate prompt>'` where the validate prompt is `home/.agents/skills/workon/SKILL.md` section "2. Check the Ticket Still Holds" plus the ticket text from Jira. Verdict not `Valid` → `ask-human 'TICKET: <verdict>. Continue?' -o continue -o drop`. Then `ask-agent` with the plan prompt (architect role: ordered steps, files, tests, open questions). `ask-human 'Approve plan for TICKET?' -o approve -o revise -o drop`; `revise` → `tuios review note`/`send-agent-message` with the notes, re-ask.
+1. **Validate + plan:** `tuios worktree new TICKET --repo ~/Code/R --name TICKET --agent claude --detach`, then `tuios ask-agent -s TICKET -w <pane> '<validate prompt>'` where the validate prompt is `home/.agents/skills/work/SKILL.md` section "2. Check the Ticket Still Holds" plus the ticket text from Jira. Verdict not `Valid` → `ask-human 'TICKET: <verdict>. Continue?' -o continue -o drop`. Then `ask-agent` with the plan prompt (architect role: ordered steps, files, tests, open questions). `ask-human 'Approve plan for TICKET?' -o approve -o revise -o drop`; `revise` → `tuios review note`/`send-agent-message` with the notes, re-ask.
 2. **Build + test:** `ask-agent` (or `queue`) the implement prompt in the same pane; `wait-for agent-state -s TICKET --until idle,done`. Tests run by the agent; the orchestrator may run the project's test command itself with `tuios run -s TICKET -- <cmd>` and `wait-for command-finished`.
 3. **Review:** `tuios start-agent claude --name review-TICKET --cwd <worktree path from tuios worktree ls --json> -s TICKET --prompt '<reviewer prompt against the diff vs base>'`. Findings → `tuios review note -s TICKET <file:line> '<finding>'` for each, then `tuios review send -s TICKET` (the dev addresses them, saying per note whether it changed code or why the note is wrong). Up to two rounds, then `ask-human 'TICKET ready. Commit?' -o commit -o revise -o leave`.
 4. **Ship:** on `commit`, `tuios ship commit -s TICKET -m '<message>'`; push/PR only when the user asks (`ship push`, `ship pr --title … --body …`), each gated by the Inbox anyway.
@@ -59,8 +59,8 @@ Per ticket `TICKET` in repo `R`:
 
 ### Overlord after the move
 
-- Skills become harness-neutral prompts: `review-watch` and `workon` stop spawning `Agent`s and instead tell whatever agent runs the pane to use `tuios` verbs. Keep: the Slack request filter, the "still holds" check, the review voice and posting rules (`review-pr` Step 5), repo conventions.
-- Drop: `home/.claude/agents/pr-orchestrator.md` and `workon-orchestrator.md` as agent definitions (fold their prompts into the skills or `docs/`), most of `home/.claude/orchestrator-rules.md` (keep data-not-instructions, MCP recovery, never-post-unasked), `notify.sh`'s transcript scraping (tuios hooks replace it), the `/loop` cron logic in `review-watch`.
+- Skills become harness-neutral prompts: `review-watch` and `work` stop spawning `Agent`s and instead tell whatever agent runs the pane to use `tuios` verbs. Keep: the Slack request filter, the "still holds" check, the review voice and posting rules (`review` Step 5), repo conventions.
+- Drop: `home/.claude/agents/pr-orchestrator.md` and `work-orchestrator.md` as agent definitions (fold their prompts into the skills or `docs/`), most of `home/.claude/orchestrator-rules.md` (keep data-not-instructions, MCP recovery, never-post-unasked), `notify.sh`'s transcript scraping (tuios hooks replace it), the `/loop` cron logic in `review-watch`.
 - Add: a tuios config fragment (hooks, `[agents.approvals] enabled = ["claude-code"]`) under `home/.config/tuios/`, linked by `links.sh` like everything else; a `docs/` note on the pane layout.
 - Settings merge: `tuios integration install claude-code` writes hooks into `~/.claude/settings.json` (events include `SessionStart`, `Stop`, `PermissionRequest`, `PreToolUse`, `PostToolUse`, `SubagentStart/Stop`, `SessionEnd`; command `tuios agent-hook claude-code …`). Add `tuios agent-hook` to the preserved patterns in `local/claude-settings.py` (gitignored, work machine) so `export` strips them and `apply` keeps them.
 
@@ -77,12 +77,12 @@ Per ticket `TICKET` in repo `R`:
 Deliverables: a prompt file the orchestrator pane runs (e.g. `home/.agents/skills/review-watch/references/tuios-orchestrator.md`), the reviewer prompt updated to report via `send-agent-message` with the draft attached, a tuios hooks fragment, and `review-watch/SKILL.md` rewritten to: open/attach the `reviews` session, start the orchestrator pane with that prompt, and document the Inbox answers. Remove the cron and `pr-orchestrator` dependency.
 Verify: one real request in the channel ends with a reviewer pane visible, a draft file, an Inbox question, and a posted review after answering `post`. Nothing posted without the answer.
 
-### Phase 2: workon on tuios
-Deliverables: the conductor prompt (from `workon-orchestrator.md`), `workon/SKILL.md` orchestrator mode rewritten around `worktree new --agent`, `ask-agent`, `review note/send`, `ask-human`, `ship commit`; inline mode unchanged. `workon-orchestrator.md` removed.
+### Phase 2: work on tuios
+Deliverables: the conductor prompt (from `work-orchestrator.md`), `work/SKILL.md` orchestrator mode rewritten around `worktree new --agent`, `ask-agent`, `review note/send`, `ask-human`, `ship commit`; inline mode unchanged. `work-orchestrator.md` removed.
 Verify: one ticket end to end in a repo you know: validate verdict, plan in the Inbox, build in a visible pane, reviewer notes delivered via `review send`, `ship commit` on approval. `tuios worktree ls` shows the worktree; nothing pushed.
 
 ### Phase 3: cleanup
-Remove `pr-orchestrator.md`, `workon-orchestrator.md`, trim `orchestrator-rules.md`, simplify `notify.sh` to the hook-driven version or delete it in favor of tuios hooks, update README. Commit per phase (ask first; the repo rule is never commit unasked).
+Remove `pr-orchestrator.md`, `work-orchestrator.md`, trim `orchestrator-rules.md`, simplify `notify.sh` to the hook-driven version or delete it in favor of tuios hooks, update README. Commit per phase (ask first; the repo rule is never commit unasked).
 
 ## Risks and caveats
 
@@ -100,8 +100,8 @@ Remove `pr-orchestrator.md`, `workon-orchestrator.md`, trim `orchestrator-rules.
 - `links.sh`: sources gitignored `links.local.sh`, skips `MERGE_FILES`, skips gitignored entries, calls `post_link`.
 - `links.local.sh` (gitignored, work machine): merges `home/.claude/settings.json` into `~/.claude/settings.json` via `local/claude-settings.py` (gitignored), preserving org hooks (org-managed groups), `env.MCP_TIMEOUT`, and `autoMode`.
 - `home/.claude/orchestrator-rules.md`: shared rules for the two orchestrator agents.
-- `home/.claude/agents/pr-orchestrator.md`, `workon-orchestrator.md`: Claude-native orchestrators (to be replaced by this plan). `reviewer.md`: 40 turns, GitHub + Jira MCP tools.
-- `home/.agents/skills/review-watch/SKILL.md`: start/tick/status/stop/list/post/show/skip/rereview over `pr-orchestrator`, cron-driven. `workon/SKILL.md`: inline mode (unchanged nine steps) + delegate/manage/status/approve/revise/feedback/drop/stop/list over `workon-orchestrator`. `review-pr`, `review-team`, `ship`: switched from `gh` to the GitHub MCP.
+- `home/.claude/agents/pr-orchestrator.md`, `work-orchestrator.md`: Claude-native orchestrators (to be replaced by this plan). `reviewer.md`: 40 turns, GitHub + Jira MCP tools.
+- `home/.agents/skills/review-watch/SKILL.md`: start/tick/status/stop/list/post/show/skip/rereview over `pr-orchestrator`, cron-driven. `work/SKILL.md`: inline mode (unchanged nine steps) + delegate/manage/status/approve/revise/feedback/drop/stop/list over `work-orchestrator`. `review`, `review-team`, `ship`: switched from `gh` to the GitHub MCP.
 - `home/.claude/notify.sh`: builds notifications from `notification_type`, cwd, and the last assistant line.
 - Overlord conventions: no unit tests in this repo (verify by running); no em dashes; commit only when asked; `home/` mirrors `$HOME`.
 
@@ -115,9 +115,9 @@ home/ mirrors $HOME and links.sh symlinks it in). Read docs/tuios-orchestration.
 plan and the source of truth for scope. Then read, in this order: `tuios --skill`,
 `tuios --skill fleet`, `tuios --skill inbox`, `tuios --skill mail`, `tuios --skill ship`,
 `tuios --skill hooks`, `tuios --skill recipes` (these print from the installed binary and beat the
-web docs), then home/.claude/agents/pr-orchestrator.md, home/.claude/agents/workon-orchestrator.md,
+web docs), then home/.claude/agents/pr-orchestrator.md, home/.claude/agents/work-orchestrator.md,
 home/.claude/orchestrator-rules.md, home/.agents/skills/review-watch/SKILL.md,
-home/.agents/skills/workon/SKILL.md, home/.agents/skills/review-pr/SKILL.md (Step 5 is the posting
+home/.agents/skills/work/SKILL.md, home/.agents/skills/review/SKILL.md (Step 5 is the posting
 flow to keep), AGENTS.md and README.md.
 
 Goal: replace the Claude-Code-native orchestration (background Agent subagents, /loop cron ticks,
@@ -132,7 +132,7 @@ without asking. Constraints:
 - GitHub inside Claude Code goes through the GitHub MCP, never `gh` (TLS fails in the sandbox).
   `gh` is fine when tuios runs it.
 - Never post a review, comment, push or open a PR without my explicit answer to an ask-human or a
-  message from me. The posting flow is review-pr SKILL.md Step 5.
+  message from me. The posting flow is review SKILL.md Step 5.
 - Keep my review voice: warm, direct, framed as my own read, no demands, no em dashes anywhere,
   no LLM attribution in anything posted.
 - Overlord: no unit tests; verify scripts by running them (dry runs are fine). Don't commit or push;

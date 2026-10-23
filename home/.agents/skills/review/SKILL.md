@@ -1,5 +1,5 @@
 ---
-name: review-pr
+name: review
 description: Review a pull request by branch name - finds the PR, checks it out in a worktree, and performs a thorough code review. Use when the user says "review PR", "review this branch", "check the PR for", or wants feedback on a pull request.
 ---
 
@@ -17,21 +17,30 @@ Use the GitHub MCP (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `
 - Print the PR number, title, and URL for the user
 
 ### Step 2: Launch background reviewer agent
-Use the Agent tool to spawn the `reviewer` agent with `isolation: "worktree"`. Subagents run in the background. Pass it the PR number, branch name, URL, repo owner, and repo name, and the following task:
+Create the review checkout yourself first, under `~/Code/dump/worktrees/` (`mkdir -p` it), detached at the PR head, so there is no branch to clean up. `isolation: "worktree"` builds from the session's own directory, so don't use it:
+
+```
+git fetch origin pull/{NUMBER}/head
+git worktree add --detach ~/Code/dump/worktrees/review-{REPO}-{NUMBER} FETCH_HEAD
+```
+
+Confirm `git -C {CHECKOUT_PATH} rev-parse HEAD` matches the PR head SHA from `pull_request_read` (`method: "get"`). If creating it fails, report the exact error and stop.
+
+Use the Agent tool to spawn the `reviewer` agent, without `isolation`. Subagents run in the background. Pass it the PR number, branch name, URL, repo owner, repo name and `{CHECKOUT_PATH}` (the absolute path of the checkout), and the following task:
 
 > Review PR #{NUMBER} on branch `{BRANCH}`.
 >
-> 1. First, check which branch the worktree is on by running `git branch --show-current`. If it is not `{BRANCH}`, run `git checkout {BRANCH}` to switch to the PR branch. This is critical - the worktree may start on the default branch, and you need to be on the PR branch to read the correct file contents.
+> 1. The PR head is checked out, detached, at `{CHECKOUT_PATH}`. Read files from there with absolute paths. Do not modify anything or run git commands that change it.
 > 2. Fetch PR details with `mcp__github__pull_request_read` (`method: "get"`, owner `{OWNER}`, repo `{REPO}`, pullNumber `{NUMBER}`). Use the MCP for all GitHub calls, not the `gh` CLI (it fails TLS against github.example.com in the sandbox).
 > 3. Look for a Jira ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, use the Jira MCP tool to fetch the ticket details (summary, description, acceptance criteria, status). These are the source of truth for what the PR should accomplish.
 > 4. Get the diff with `mcp__github__pull_request_read` (`method: "get_diff"`). Use `method: "get_files"` for the changed-file list.
-> 5. Read each changed file in the worktree for full context, not just the diff. For large PRs, prioritize new files first, then files with the most changes.
+> 5. Read each changed file in the checkout for full context, not just the diff. For large PRs, prioritize new files first, then files with the most changes.
 > 6. Review the code using your standard review focus areas.
 > 7. Compare the actual changes against the PR description and Jira ticket (if found). Check for completeness, scope creep, drift, and missing acceptance criteria.
 > 8. Return your findings in your standard review format.
 
 ### Step 3: Inform the user
-Tell the user the review is running in the background and they can keep working. When the reviewer agent completes, relay the full review results.
+Tell the user the review is running in the background and they can keep working. When the reviewer agent completes, remove the checkout (`git worktree remove --force {CHECKOUT_PATH}`, then `git worktree prune`) and relay the full review results.
 
 ### Step 4: Hand-off prompt
 After the review, give a prompt the user can paste to an agent working on the PR, in a single fenced code block so `/copy` can grab it. The receiving agent has none of this conversation, so the prompt must stand alone:

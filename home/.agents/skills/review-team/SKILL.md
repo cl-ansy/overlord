@@ -1,6 +1,6 @@
 ---
 name: review-team
-description: Heavyweight PR review using a 5-teammate team (correctness, conventions, tests, scope, simplicity) plus a devil's-advocate rebuttal pass. Invoke ONLY when the user explicitly runs `/review-team` or says "review team", "team review", or "multi-agent review". Do NOT use for generic "review PR" / "review this branch" / "check the PR" requests, those go to the lighter review-pr skill.
+description: Heavyweight PR review using a 5-teammate team (correctness, conventions, tests, scope, simplicity) plus a devil's-advocate rebuttal pass. Invoke ONLY when the user explicitly runs `/review-team` or says "review team", "team review", or "multi-agent review". Do NOT use for generic "review PR" / "review this branch" / "check the PR" requests, those go to the lighter review skill.
 ---
 
 Review the pull request for branch: $ARGUMENTS
@@ -21,7 +21,7 @@ Use the GitHub MCP (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `
 ### Step 2: Create one shared review worktree
 The teammates will all read from this same worktree, so do this once, before spawning any of them. Do NOT use `isolation: "worktree"` on the teammates themselves, that would give each teammate its own worktree and quadruple the fetch cost.
 
-1. Pick a worktree path under the repo's `.claude/worktrees/`: `WORKTREE_PATH=.claude/worktrees/review-pr-{BRANCH_SLUG}-{SHORT_RANDOM}`. `BRANCH_SLUG` is the branch name with `/` replaced by `-`.
+1. Pick a worktree path under `~/Code/dump/worktrees/` (`mkdir -p` it first): `WORKTREE_PATH=~/Code/dump/worktrees/review-pr-{BRANCH_SLUG}-{SHORT_RANDOM}`, expanded to an absolute path. `BRANCH_SLUG` is the branch name with `/` replaced by `-`.
 2. `git fetch origin {BRANCH}` to make sure you have the PR ref locally.
 3. `git worktree add {WORKTREE_PATH} {BRANCH}` to create the shared worktree on the PR branch.
 4. If the `git worktree add` fails (branch already checked out somewhere, stale worktree entry, etc.), run `git worktree prune` and retry once. If it still fails, report the exact error and stop, do not improvise.

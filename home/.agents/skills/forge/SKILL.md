@@ -35,9 +35,9 @@ Present to the user:
 ### 2.1 Worktree Setup
 - Fetch latest: `git fetch origin`
 - Check if a branch already exists for the ticket: `git branch -a --list "*{TICKET_ID}*"`
-- Create worktree:
-  - If branch exists: `git worktree add ../{TICKET_ID} {BRANCH_NAME}`
-  - If no branch: `git worktree add -b {TICKET_ID} ../{TICKET_ID} $(git symbolic-ref refs/remotes/origin/HEAD --short)`
+- Create the worktree under `~/Code/dump/worktrees/` (`mkdir -p` it first):
+  - If branch exists: `git worktree add ~/Code/dump/worktrees/{TICKET_ID} {BRANCH_NAME}`
+  - If no branch: `git worktree add -b {TICKET_ID} ~/Code/dump/worktrees/{TICKET_ID} $(git symbolic-ref refs/remotes/origin/HEAD --short)`
 - Tell the user the worktree location
 
 ### 2.2 Dev - Implement

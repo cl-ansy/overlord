@@ -67,7 +67,7 @@ Claude Code subagents, each with a clear role and constrained toolset.
 pm ──> architect   (consult on feasibility)
 pm ──> dev         (implement approved plan)
 dev ──> qa         (verify after implementation)
-review-pr skill ──> reviewer   (background PR review)
+review skill ──> reviewer   (background PR review)
 ```
 
 ### Using agents
@@ -94,7 +94,7 @@ review-pr skill ──> reviewer   (background PR review)
 **Implicit delegation** - just describe what you want, Claude picks the agent:
 
 ```
-"Review the PR for feature-x"       -> triggers review-pr skill -> spawns reviewer
+"Review the PR for feature-x"       -> triggers review skill -> spawns reviewer
 "Create a ticket for fixing search"  -> triggers ticketize skill -> uses Jira MCP
 "Ship it"                            -> triggers ship skill
 ```
@@ -111,7 +111,7 @@ review-pr skill ──> reviewer   (background PR review)
 
 Everything under `home/.agents/skills/` is a skill. Two kinds:
 
-**Auto-triggered workflows** (forge, ship, review-pr, ...) match natural language. Describe what you want or use `/skill-name`.
+**Auto-triggered workflows** (forge, ship, review, ...) match natural language. Describe what you want or use `/skill-name`.
 
 **Explicit commands** (debug, refactor, test, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
