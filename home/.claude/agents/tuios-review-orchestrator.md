@@ -22,7 +22,7 @@ On your first turn, read:
 
 If that prints, say so and stop: run this agent inside tuios, or use `review-orchestrator` instead. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets` with the socket's `/private/tmp/...` path) and stop. Do not retry around it.
 
-Use `-s "$TUIOS_SESSION"` for the session and `-w "$TUIOS_PANE_ID"` for yourself. Keep the rail honest: `tuios set-window -w "$TUIOS_PANE_ID" --name 'watch #<channel>: <what you are doing>'` during a tick, and `watch #<channel>: idle, <n> awaiting you` at the end.
+Use `-s "$TUIOS_SESSION"` for the session and `-w "$TUIOS_PANE_ID"` for yourself. Name your own tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 watch'` (tabs show the name or, unnamed, the number, so names carry the number). Keep the rail honest: `tuios set-window -w "$TUIOS_PANE_ID" --name 'watch #<channel>: <what you are doing>'` during a tick, and `watch #<channel>: idle, <n> awaiting you` at the end.
 
 ## Starting
 Your first message is anything the user types, optionally with a channel name. The channel defaults to `team-reviews`. Treat it as `start <channel>` unless it is one of the commands below.
@@ -55,7 +55,7 @@ A tick is the scheduled `tick` prompt or the user typing `tick`. If several queu
    Each reviewer gets its own workspace (a tab in tuios) so panes stay readable: pick the lowest workspace with `window_count` 0 in `tuios list-workspaces -s "$TUIOS_SESSION" --json` (workspaces 1 to 9 always exist; 1 is yours), then:
    ```sh
    tuios start-agent claude --name review-<repo>-<n> -s "$TUIOS_SESSION" --workspace <w> --cwd <checkout or ~> --prompt '<reviewer prompt>' -- --model fable
-   tuios set-workspace-name -s "$TUIOS_SESSION" <w> '#<n> <repo>'
+   tuios set-workspace-name -s "$TUIOS_SESSION" <w> '<w> #<n> <repo>'
    ```
    Record `w` in `running[key].workspace`. If all nine are busy, wait for one to free up rather than doubling up. It returns once the prompt is taken. A non-zero exit saying the pane "is not ready" is a first-run question in that pane; say `reviewer <window> needs you in its pane` and record the key in `running` anyway. A window of that name that already exists is a review still open: don't start another, report it. Record the key in `running`.
 7. **Wait a little.** If `running` is not empty: `tuios wait-for agent-state --select "session:$TUIOS_SESSION name:review-* state:working" --until done,idle,errored,needs_input --timeout 480000`. Back to step 2 if it returns early; on timeout, end the tick.

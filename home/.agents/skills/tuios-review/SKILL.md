@@ -38,7 +38,7 @@ Give the reviewer its own tab: the lowest workspace with `window_count` 0 in `tu
 
 ```sh
 tuios start-agent claude --name review-<repo>-<n> -s reviews --workspace <w> --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model fable
-tuios set-workspace-name -s reviews <w> '#<n> <repo>'
+tuios set-workspace-name -s reviews <w> '<w> #<n> <repo>'
 tuios wait-for agent-state -s reviews -w review-<repo>-<n> --until done,idle,errored,needs_input --timeout 1200000
 ```
 
