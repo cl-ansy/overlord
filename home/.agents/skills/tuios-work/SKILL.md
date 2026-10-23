@@ -1,0 +1,28 @@
+---
+name: tuios-work
+description: Pointer for working Jira tickets on tuios. The manager runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-work-orchestrator` in a pane of the `work` session. Each ticket gets its own tuios session with a visible dev pane, review notes, Inbox decisions and tuios ship for the commit. Use when the user says "tuios work", "work on this ticket in tuios", or asks how to start, answer or stop it.
+---
+
+Jira tickets on tuios. Arguments: $ARGUMENTS
+
+The manager is not started from a session with this skill. `tuios-work-orchestrator` is a main session agent that runs inside a tuios pane: it validates, plans, builds, tests and reviews each ticket in a dev pane of its own session, asks for decisions in the tuios Inbox and in its own window, and commits with `tuios ship commit` only when told.
+
+Don't start, schedule or contact anything. Print this and stop:
+
+```
+tuios attach work                  opens or creates the session (tuios new work if it says no such session)
+claude --agent tuios-work-orchestrator
+                                   in a pane there; type a ticket key to start it (add a repo name if
+                                   this pane is not inside the repo)
+
+Then:  ctrl+b d                    detach, everything keeps running
+       ctrl+b i                    the Inbox: plan approval and "commit?" arrive as questions, digits answer
+       ctrl+b /                    jump to a ticket's session: its dev pane is tab 1, the reviewer tab 2
+       ctrl+b v  (in the dev pane) the ticket's diff; leave notes there and send them to the dev
+       type into the work pane     status, approve, revise, feedback, commit, push, pr, drop, cleanup, stop, list
+
+Worktrees are ~/Code/dump/worktrees/<TICKET>, as with /work. State is ~/.claude/work/index.json, shared
+with claude --agent work-orchestrator. Inline, in this session, without any of that: /work TICKET.
+```
+
+The agent definition is `~/.claude/agents/tuios-work-orchestrator.md`.

@@ -1,6 +1,6 @@
 # Plan: move agent orchestration onto tuios
 
-Status: Phase 0 and Phase 1 built 2026-10-23 (see "Built so far" at the end; it overrides the sections above it where they differ). Phase 2 not started. The Claude-native version (`claude --agent review-orchestrator`, `claude --agent work-orchestrator`, commit `f7c93df`) stays in place; the tuios versions are separate `tuios-*` skills, so either can be used.
+Status: Phases 0, 1 and 2 built 2026-10-23 (see "Built so far" at the end; it overrides the sections above it where they differ). Phase 2 awaits its end-to-end run. The Claude-native version (`claude --agent review-orchestrator`, `claude --agent work-orchestrator`, commit `f7c93df`) stays in place; the tuios versions are separate `tuios-*` skills, so either can be used.
 
 ## Why
 
@@ -178,6 +178,19 @@ The orchestrator is a main session agent, like `claude --agent review-orchestrat
 - State is `~/.claude/review-watch/<channel>.json`, shared with `review-orchestrator`, so stopping one and starting the other resumes from the same cursor. Drafts and full reports are in `~/.claude/review-watch/drafts/`.
 - `/tuios-review-watch` in any Claude session prints this and nothing else.
 
+### Tickets
+```
+tuios new work                          # or: tuios attach work
+claude --agent tuios-work-orchestrator  # in a pane there; type a ticket key (and a repo name if the pane is outside it)
+```
+Each ticket gets its own tuios session named after it, with a `dev` pane on tab 1 that validates, plans, builds, tests and fixes in one conversation, and a `review-<n>` pane on tab 2 per review round. The worktree is `~/Code/dump/worktrees/<TICKET>`, the same place `/work` puts it.
+- Decisions (`continue?` on a stale ticket, `approve the plan?`, `ready. commit?`) arrive in the work window and as Inbox questions with the plan or result mailed alongside. `approve`, `revise <notes>`, `commit`, `drop` typed in the window do the same.
+- Review findings reach the dev as tuios review notes on its diff. `ctrl+b v` in the dev pane shows that diff with the notes; you can add your own there and send them, or type `feedback <TICKET> <notes>` in the work window.
+- `commit` runs `tuios ship commit` on the dev pane with the drafted message. `push` and `pr` only happen when you type them, and tuios asks again in the Inbox before anything leaves the machine; `pr` runs your own `gh`.
+- Each dev turn leaves a checkpoint (`tuios checkpoint list -s <TICKET> -w dev`), so a bad turn can be restored.
+- `cleanup` closes finished review panes and the sessions of done tickets; worktrees always stay. State is `~/.claude/work/index.json`, shared with `claude --agent work-orchestrator`.
+- `/tuios-work` in any Claude session prints this and nothing else.
+
 ### Driving tuios while it runs
 Keys are the defaults from `tuios keybinds list` on 0.10.1. The prefix is `ctrl+b`; from a pane, every chord below is `ctrl+b` then the key. `ctrl+b ?` shows the help, `ctrl+b k` the keybind manager.
 
@@ -228,6 +241,12 @@ What exists, and where it differs from the sections above. The skill files are t
 - Reviewers are not tuios worktree sessions. `tuios worktree new` needs a branch and leaves it behind, and mail rings do not cross sessions. Instead the orchestrator makes the same detached checkout the Claude-native version makes (`~/Code/dump/worktrees/review-<repo>-<n>`, `git worktree add --detach … FETCH_HEAD`) and runs `tuios start-agent claude --cwd <checkout> -s reviews --name review-<repo>-<n> -- --model fable`. Everything is in one session, `wait-for agent-state --select 'session:reviews name:review-*'` sees all of them, and cleanup is `close-window` plus `git worktree remove --force`.
 - `ask-human --json` returned exit 0 with `"status": "pending"` on the old daemon; on 0.10.1 without `--json` it exits 2 as documented. The skills use the exit code.
 - Panes start with the org default model (Sonnet 5.5), not the user's `fable`; reviewers get `-- --model fable` explicitly.
+
+### Phase 2 record
+- `home/.claude/agents/tuios-work-orchestrator.md` is `work-orchestrator` on tuios, started the same way in a pane. Differences: one `dev` pane per ticket keeps its context from validate through fix instead of five separate subagents; a fresh `review-<n>` pane per round; findings delivered with `tuios review note -w dev` plus `review send`, which the user also sees and can add to in `ctrl+b v`; gates in the Inbox as well as the window; `tuios ship commit` on `commit`, `ship push`/`ship pr` only when typed. `tuios-work/SKILL.md` is the pointer.
+- The plan's `tuios worktree new` is not used. tuios treats any session whose directory is a git worktree as a worktree session (`review`, `review note`, `ship`, `worktree ls` all worked on a plain `git worktree add` under `~/Code/dump/worktrees/`, verified), so the `/work` location convention stays and nothing lands in `~/.local/share/tuios/worktrees`.
+- Stage results are files under `~/.claude/work/<TICKET>/` written by the dev pane, so `~/.claude/work` joins `~/.claude/review-watch` in `permissions.additionalDirectories` and `sandbox.filesystem.allowWrite`.
+- Verification still to do: one ticket end to end in a repo you know. Expect: `validation.md`, the plan in the window and the Inbox, a visible build, review notes appearing in `ctrl+b v` on the dev pane, `result.md`, and a commit on `commit` with nothing pushed.
 
 ### Phase 0 record
 - 0.10.1 installed, integration `claude-code` installed (v3), daemon restarted on the new binary, `tuios doctor agents` clean.

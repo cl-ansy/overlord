@@ -60,7 +60,8 @@
   "permissions": {
     "additionalDirectories": [
       "~/Code",
-      "~/.claude/review-watch"
+      "~/.claude/review-watch",
+      "~/.claude/work"
     ],
     "allow": [
       "Bash(git diff *)",
@@ -100,7 +101,8 @@
     "enabled": true,
     "filesystem": {
       "allowWrite": [
-        "~/.claude/review-watch"
+        "~/.claude/review-watch",
+        "~/.claude/work"
       ]
     },
     "network": {
