@@ -59,7 +59,8 @@
   "model": "fable",
   "permissions": {
     "additionalDirectories": [
-      "~/Code"
+      "~/Code",
+      "~/.claude/review-watch"
     ],
     "allow": [
       "Bash(git diff *)",
@@ -96,7 +97,17 @@
     ]
   },
   "sandbox": {
-    "enabled": true
+    "enabled": true,
+    "filesystem": {
+      "allowWrite": [
+        "~/.claude/review-watch"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "github.example.com"
+      ]
+    }
   },
   "showTurnDuration": true,
   "skipWorkflowUsageWarning": true,

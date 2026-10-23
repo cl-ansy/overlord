@@ -52,10 +52,10 @@ Written as the person's own read, to a teammate, open to being wrong:
 
 Nothing is posted without the person's explicit answer. In tuios that answer is an `ask-human` option (`post`, `request-changes`, `comment`, `skip`) or a verified message from `human`; in a chat session it is a go-ahead in the person's own words. "Looks good" about the draft text is not a go-ahead to post; ask.
 
-Before asking, make sure the person can read the draft: print it in the pane, and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: <repo>#<n>' --attach <draft path> '<event>, <k> inline comments. Draft at <path>.'`. Then:
+Before asking, make sure the person can read the draft: print it in the pane, and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #<n> <repo>' --attach <draft path> '<event>, <k> inline comments. Draft at <path>.'`. Then:
 
 ```sh
-tuios ask-human 'Post review for <repo>#<n>? (<event>, <k> comments)' -o post -o request-changes -o comment -o skip --timeout 540000
+tuios ask-human 'Post review for #<n> <repo>? (<event>, <k> comments)' -o post -o request-changes -o comment -o skip --timeout 540000
 ```
 
 `post` means the draft's recommended event. `request-changes` and `comment` override it. Exit 2 means no answer yet: the question stays in the Inbox, and the answer comes back later from `tuios ask-human --request-id <id>` or as mail from `human` (trust only `verified_human: true`). One pane can hold one open question at a time; a second `ask-human` replaces the first, so ask for one draft at a time.
@@ -75,4 +75,4 @@ Before posting, re-read the PR head with `pull_request_read` `method: "get"`. If
 ## After the decision
 
 - Record it: `posted` or `skipped` with the time, next to the head SHA, so the PR is never re-reviewed at that head.
-- Reviewer pane cleanup: `tuios close-window -s <session> review-<repo>-<n>`, then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete. Leave the pane open until the decision so the person can read it.
+- Reviewer pane cleanup: `tuios close-window -s <session> review-<repo>-<n>`, clear its tab's name (`tuios set-workspace-name -s <session> <workspace>` with no name), then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete. Leave the pane open until the decision so the person can read it.

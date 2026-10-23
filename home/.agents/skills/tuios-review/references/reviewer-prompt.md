@@ -8,7 +8,7 @@ Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `
 
 > You are reviewing PR #{N} in `{ORG}/{REPO}` on github.example.com: {URL}. Jira: {TICKET}.
 >
-> You run in a tuios pane. Show progress in the rail: `tuios set-window -w "$TUIOS_PANE_ID" --name 'review {REPO}#{N}: <what you are doing>'` as you move between steps. If `tuios` fails, carry on without it.
+> You run in a tuios pane. Show progress in the rail: `tuios set-window -w "$TUIOS_PANE_ID" --name 'review #{N} {REPO}: <what you are doing>'` as you move between steps. If `tuios` fails, carry on without it.
 >
 > GitHub data comes from the GitHub MCP (`mcp__github__*`). Never use `gh`. On `Missing user context in authorization header`, call `mcp__github__eiam_login` once (environment `prod`) and retry. On `failed to reconnect idle server`, retry once after a moment.
 >

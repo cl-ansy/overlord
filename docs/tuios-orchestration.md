@@ -38,7 +38,7 @@ The orchestrator pane runs a loop (its prompt is today's `home/.claude/agents/pr
 
 1. Read Slack (`#team-reviews`, id `C0123456789`) since the last `ts` with the Slack MCP. A request is a message with a `github.example.com/<org>/<repo>/pull/<n>` link plus a mention of me, a `<!subteam^…>` ping, or a `:pr-…:`/`:eyes:` emoji. Skip my own posts and my own PRs (GitHub login `my-login`), drafts, closed, and PRs already reviewed at the same head SHA. Cursor can stay in a small JSON file or the pane's own memory; tuios does not persist agent state across daemon restarts.
 2. Per PR: `tuios start-agent claude --name review-<repo>-<n> --cwd ~/Code/<repo> -s reviews --no-focus --prompt '<reviewer prompt>'` (if no local clone, `--cwd ~` and the prompt says MCP-only). The reviewer prompt is the one in `pr-orchestrator.md` step 3, plus: "when done, write the draft to `~/.claude/review-watch/drafts/<org>-<repo>-<n>-<sha>.md` and `tuios send-agent-message -s reviews -w <orchestrator pane> --attach <draft> 'done <org/repo#n>'`".
-3. `tuios wait-for agent-message -s reviews -w "$TUIOS_PANE_ID" --timeout …`, read it, then `tuios ask-human 'Post review for <repo>#<n>?' -o post -o request-changes -o skip -o show`.
+3. `tuios wait-for agent-message -s reviews -w "$TUIOS_PANE_ID" --timeout …`, read it, then `tuios ask-human 'Post review for #<n> <repo>?' -o post -o request-changes -o skip -o show`.
 4. On `post`/`request-changes`, post from the orchestrator pane via the GitHub MCP, same flow as `review` Step 5: `pull_request_review_write create` (pending, `commitID` = head SHA), `add_comment_to_pending_review` per inline comment (`subjectType LINE`, `side RIGHT`), `submit_pending`; verify with `get_reviews`. `show` prints the draft and asks again.
 5. After each reviewer: `tuios close-window -s reviews -w review-<repo>-<n>` (or leave it for the user to read, configurable), and `git -C <repo> worktree prune` is not needed because no worktree was created for a cwd review. If reviews should run in isolated worktrees, use `tuios worktree new review/<n> --repo ~/Code/<repo> --agent claude --detach` and `worktree rm --force` afterwards.
 
@@ -156,7 +156,7 @@ change rather than working around it silently.
 ### One-time setup
 1. `brew install tuios` (0.10 or later), then `tuios integration install claude-code`. The integration writes hooks into `~/.claude/settings.json` and a `tuios` skill stub into `~/.claude/skills/`.
 2. `bash ~/Code/dotfiles/links.sh` links `~/.config/tuios` (hooks, Inbox approvals). `bash ~/Code/overlord/links.sh` links the skills and merges settings, including the machine-local socket allowlist from `local/settings.overlay.json`. On a new machine create that overlay first, with the socket path `tuios ls` reports on a failure, usually `/private/tmp/tuios-<uid>/tuios.sock`.
-3. `tuios kill-server; tuios start-server` so the daemon reads `[hooks]`. `tuios doctor agents` and `tuios list-hooks` should both be clean.
+3. `tuios config apply`, then `tuios list-hooks`. A row for `after-agent-state` means the desktop-notification hook is live. If it still says no hooks are registered, the daemon only reads `[hooks]` at start: `tuios kill-server; tuios start-server` when nothing is running in tuios. Everything else (Inbox, rail state, the skills) works without the hook, so this can wait.
 
 ### One PR in a pane
 ```
@@ -170,9 +170,10 @@ tuios attach reviews                      # or: tuios new reviews
 claude --agent tuios-review-orchestrator  # in a pane there; type a channel name or anything to start
 ```
 The orchestrator is a main session agent, like `claude --agent review-orchestrator`, running in a pane. It owns its 15 minute cron tick, starts each reviewer as a `review-<repo>-<n>` pane beside itself, and offers every draft twice: printed in its own window, and as an Inbox question with the draft mailed alongside. Answer either way.
-- `ctrl+b d` detaches and leaves it running; `tuios attach reviews` comes back. The rail names each pane by what it is doing (`watch #team: reading slack`, `review api#991: reading tests`).
+- `ctrl+b d` detaches and leaves it running; `tuios attach reviews` comes back. The rail names each pane by what it is doing (`watch #team: reading slack`, `review #991 api: reading tests`).
+- Each reviewer opens on its own workspace, the tab strip at the top, named after its PR (`#991 api`); the watch pane stays on workspace 1. `opt+2` to `opt+9` switch tabs (window mode), the strip is clickable, and `ctrl+b /` finds a pane on any tab. When a draft is decided the tab empties and its name is cleared.
 - Prefix `i` opens the Inbox. On the draft's row, `space` shows the question, `1` post, `2` request-changes, `3` comment, `4` skip; `enter` opens the mail with the draft text. A reviewer on a permission prompt shows as `needs_input`; answer it there too.
-- Type into the watch pane for `tick`, `status`, `show org/repo#n`, `post org/repo#n [as request-changes|comment]`, `skip`, `rereview`, `stop`, `list`. A typed `post` is a go-ahead.
+- Type into the watch pane for `tick`, `status`, `show org/repo#n`, `post org/repo#n [as request-changes|comment]`, `skip`, `rereview`, `cleanup` (close decided reviewer panes, remove their checkouts, clear empty tabs; `cleanup all` also closes panes still awaiting you), `stop`, `list`. A typed `post` is a go-ahead.
 - Reviewer panes stay open until you decide on their draft, so you can read them or ask them something.
 - State is `~/.claude/review-watch/<channel>.json`, shared with `review-orchestrator`, so stopping one and starting the other resumes from the same cursor. Drafts and full reports are in `~/.claude/review-watch/drafts/`.
 - `/tuios-review-watch` in any Claude session prints this and nothing else.
@@ -190,7 +191,7 @@ The Inbox, where every decision lands:
 - `ctrl+b i` opens it; `ctrl+b o` jumps straight to the oldest item needing you; `ctrl+b O` to the newest finished turn nobody has read; `ctrl+b M` opens it on its mail.
 - `j`/`k` move, `f` cycles kinds (approvals, questions, mail, finished, errored), `/` narrows with a selector such as `session:reviews needs:you`, `tab` switches to the agents view.
 - On a question or approval: `space` shows the prompt as the pane shows it, a digit picks that option (`1` post, `2` request-changes, `3` comment, `4` skip on a draft question; `1` allow, `2` always, `3` deny on a held permission), `a` approves, `A` approves and stops asking, `d` denies, `n` denies with a reason, `tab` types a free answer. `enter` goes to the pane instead.
-- On mail (a draft, a reviewer's note): `enter` or `m` opens it, `r` replies in words. A reply reaches the orchestrator as a verified message from you, so `post api#991` typed there counts as a go-ahead.
+- On mail (a draft, a reviewer's note): `enter` or `m` opens it, `r` replies in words. A reply reaches the orchestrator as a verified message from you, so `post org/repo#991` typed there counts as a go-ahead.
 - `z` snoozes an item (then `1` to `4` for how long), `S` shows snoozed items, `u` undoes the last dismiss or snooze, `ctrl+]` zooms the selected agent's pane and the Inbox key brings you back.
 
 Typing at an agent pane: it is a normal `claude` session. Anything you type is a prompt to it, so `status`, `tick`, `post org/repo#n` work in the `watch` pane and a question works in a reviewer pane. Don't type into a pane that shows a permission prompt unless you mean to answer it; the Inbox has the same prompt with the options numbered.
@@ -204,7 +205,7 @@ Panes start with the org's default model (Sonnet 5.5) regardless of `model` in `
 For a Claude subagent (`Agent(reviewer)` and friends) the `model:` line in its definition under `home/.claude/agents/` is the equivalent, and `claude --agent <name>` uses that agent's `model:` for the main session too. Effort follows the same pattern: panes showed `medium effort` with `effortLevel: high` in settings, so set it per pane or per agent definition if it matters.
 
 ### Stopping and cleaning up
-- `stop` typed in the watch pane deletes its cron job and writes state; closing the pane (`ctrl+b x`) ends the agent. Reviewer panes are left alone; a later start collects their drafts from the state file.
+- `cleanup` typed in the watch pane closes reviewer panes whose PR is decided, removes their checkouts and clears empty tabs; `cleanup all` also closes panes still awaiting a decision, with their drafts kept on disk. `stop` deletes the cron job and writes state; closing the pane (`ctrl+b x`) ends the agent. Reviewer panes left behind are collected by a later start.
 - `tuios kill-session reviews` drops everything in the session. Review checkouts under `~/Code/dump/worktrees/review-*` are removed by the orchestrator after a decision; anything older than a day is swept on the next tick, or by hand with `git -C ~/Code/<repo> worktree remove --force <path>`.
 - `tuios ls`, `tuios list-agents --all-sessions`, `tuios list-attention` show what is running and what waits on you.
 

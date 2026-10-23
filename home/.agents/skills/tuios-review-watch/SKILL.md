@@ -17,7 +17,7 @@ claude --agent tuios-review-orchestrator
 
 Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b i                    the Inbox: a draft is a question, digits answer it, enter opens the mail with the draft
-       type into the watch pane    status, show, post, skip, rereview, tick, stop, list
+       type into the watch pane    status, show, post, skip, rereview, tick, cleanup, stop, list
        ctrl+b n / ctrl+b p         move to a reviewer pane and back
 
 One PR without the watch, from a claude pane in tuios:  /tuios-review org/repo#n

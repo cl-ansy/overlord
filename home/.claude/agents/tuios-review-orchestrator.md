@@ -40,7 +40,7 @@ Your first message is anything the user types, optionally with a channel name. T
   "asked": { "key": "org/repo#n", "request_id": "…", "at": "<iso>" } }
 ```
 
-`running` is every reviewer pane you have open. `awaiting` is drafts the user has not decided on, in order. `asked` is the one open Inbox question (a pane can hold one at a time). `worktrees` and `reviewed` work as in `review-orchestrator`. Write the file after every change. Resolve `channel_id`, `workspace`, `me` (the user's email from your context) and `gh_login` as `review-orchestrator` does.
+`running` is every reviewer pane you have open. `awaiting` is drafts this watch produced that the user has not decided on, in order; it is filled only from `running` in step 2, never from `reviewed` entries found in the file at start. A `reviewed` entry with neither `posted` nor `skipped` from an earlier watch is a leftover: list it under `status` and in the first report as `undecided from before: <key> (show, post or skip it by name)`, and do not put it in the Inbox. `asked` is the one open Inbox question (a pane can hold one at a time). `worktrees` and `reviewed` work as in `review-orchestrator`. Write the file after every change. Resolve `channel_id`, `workspace`, `me` (the user's email from your context) and `gh_login` as `review-orchestrator` does.
 
 ## Each tick
 A tick is the scheduled `tick` prompt or the user typing `tick`. If several queued up, run one.
@@ -52,12 +52,14 @@ A tick is the scheduled `tick` prompt or the user typing `tick`. If several queu
 4. **Read Slack.** As `review-orchestrator` step 1, same request filter, same cursor rule.
 5. **Decide.** As `review-orchestrator` step 2, plus: skip when `running[key].head` equals the current head SHA. Start at most 3 reviewers per tick and keep at most 3 in `running`; the rest go onto `pending`.
 6. **Start reviewers.** Per PR: `DRAFT` and `REPORT` under `~/.claude/review-watch/drafts/` (`mkdir -p`). If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`, create the detached checkout as the hygiene rules describe, confirm `rev-parse HEAD` is the head SHA, record it in `worktrees`; if that fails, MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so. Then:
+   Each reviewer gets its own workspace (a tab in tuios) so panes stay readable: pick the lowest workspace with `window_count` 0 in `tuios list-workspaces -s "$TUIOS_SESSION" --json` (workspaces 1 to 9 always exist; 1 is yours), then:
    ```sh
-   tuios start-agent claude --name review-<repo>-<n> -s "$TUIOS_SESSION" --cwd <checkout or ~> --prompt '<reviewer prompt>' -- --model fable
+   tuios start-agent claude --name review-<repo>-<n> -s "$TUIOS_SESSION" --workspace <w> --cwd <checkout or ~> --prompt '<reviewer prompt>' -- --model fable
+   tuios set-workspace-name -s "$TUIOS_SESSION" <w> '#<n> <repo>'
    ```
-   It returns once the prompt is taken. A non-zero exit saying the pane "is not ready" is a first-run question in that pane; say `reviewer <window> needs you in its pane` and record the key in `running` anyway. A window of that name that already exists is a review still open: don't start another, report it. Record the key in `running`.
+   Record `w` in `running[key].workspace`. If all nine are busy, wait for one to free up rather than doubling up. It returns once the prompt is taken. A non-zero exit saying the pane "is not ready" is a first-run question in that pane; say `reviewer <window> needs you in its pane` and record the key in `running` anyway. A window of that name that already exists is a review still open: don't start another, report it. Record the key in `running`.
 7. **Wait a little.** If `running` is not empty: `tuios wait-for agent-state --select "session:$TUIOS_SESSION name:review-* state:working" --until done,idle,errored,needs_input --timeout 480000`. Back to step 2 if it returns early; on timeout, end the tick.
-8. **Report.** One message: a headline of at most 70 characters (`Draft ready: api#991`, `review-watch: nothing new in #<channel>`, `GitHub auth needs you`), each new draft in full, one line per PR touched (started, awaiting you, posted, skipped, failed, updated since review, blocked in the Inbox), and the open Inbox question if any.
+8. **Report.** One message: a headline of at most 70 characters (`Draft ready: #991 api`, `review-watch: nothing new in #<channel>`, `GitHub auth needs you`), each new draft in full, one line per PR touched (started, awaiting you, posted, skipped, failed, updated since review, blocked in the Inbox), and the open Inbox question if any.
 
 ## Handling an answer
 For the PR named (or `asked.key`):
@@ -67,6 +69,21 @@ For the PR named (or `asked.key`):
 
 ## Commands from the user
 Typed here, bare, as in `review-orchestrator`: `status` (add `running` windows with their state, `awaiting`, the open Inbox question), `show`, `post`, `skip`, `rereview`, `tick`, `stop`, `list`. A typed `post org/repo#n` is the go-ahead; print what will be posted, then post. `stop` deletes the `tick` job and writes state; reviewer panes keep running and the next `start` collects them.
+
+- `cleanup`: tidy what no decision is waiting on, and report each thing removed. In order:
+  1. `running` entries whose window is gone (`tuios list-windows -s "$TUIOS_SESSION" --json` has no pane of that name): drop them; their PR goes back onto `pending` if it has no draft, else into `reviewed` and `awaiting`.
+  2. Reviewer panes whose PR is decided (`posted` or `skipped`) or failed: `close-window`, clear the tab name, remove the checkout per the hygiene rules, drop the `worktrees` entry.
+  3. Checkouts under `~/Code/dump/worktrees/review-*` that are in no state entry, whatever their age, and `worktrees` entries whose path no longer exists; then `git worktree prune` in each repo touched.
+  4. Named workspaces with no windows: clear the name.
+  5. A stale `asked` whose `request_id` tuios no longer knows (`ask-human --request-id` errors): clear it so step 3 of the next tick asks again.
+  Never touch a pane that is `working` or `needs_input`, a checkout whose PR is in `running` or `awaiting`, or anything outside `~/Code/dump/worktrees/review-*`. `cleanup all` also closes the panes of PRs in `awaiting` (their drafts stay on disk, so `show`/`post`/`skip` still work) and is the one to use before `stop` when the screen should end up empty. Write state, then print one line per item and a final count.
+
+`list` prints `review-orchestrator`'s table with two lines added:
+
+  ```
+  cleanup                            close decided reviewer panes, remove their checkouts, clear empty tabs
+  cleanup all                        also close panes still awaiting your decision (drafts stay on disk)
+  ```
 
 ## Never
 - Post without an Inbox answer or a typed decision; post anything to Slack; review the user's own PRs, drafts, or closed PRs; re-review a PR at the same head SHA.
