@@ -2,7 +2,7 @@
 
 The prompt handed to a reviewer running in its own tuios pane. `tuios-review` and `tuios-review-watch` both use it; it is the pane version of the `reviewer` subagent prompt in `review-orchestrator.md`. Fill the placeholders, then pass it with `--prompt` to `tuios start-agent claude`.
 
-Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `{CHECKOUT_PATH}` (the detached checkout, or `none` for MCP-only), `{DRAFT}` and `{REPORT}` (absolute paths to write).
+Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `{CHECKOUT_PATH}` (the detached checkout, or `none` for MCP-only), `{DRAFT}` and `{REPORT}` (absolute paths to write), `{WAKE}` (the orchestrator's address as `-s <session> -w <pane id>`, so the reviewer can wake it when done; `none` when a session is waiting on the pane with `wait-for` instead).
 
 ## Prompt
 
@@ -24,5 +24,7 @@ Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `
 > 7. Write two files, then stop:
 >    - `{REPORT}`: your full findings. Sections `Requirements Gap`, `Critical`, `Suggestions`, `Looks Good`, `Verdict`, then `Not reviewed` (files you did not open). Every finding: `file:line` (new-side), the defect, a concrete failure scenario, a suggested fix, and whether you verified it in code or are inferring.
 >    - `{DRAFT}`: a draft review in the format and voice of `~/.agents/skills/tuios-review/references/draft-and-post.md`, blockers only. Anchor each inline comment on a line inside the diff.
+>
+> 8. Unless `{WAKE}` is `none`, run `tuios queue {WAKE} -- tick` so the orchestrator picks the draft up now rather than on its next timer.
 >
 > Your last message is one line: `done {ORG}/{REPO}#{N} <head sha> blockers=<count>`, or `failed {ORG}/{REPO}#{N}: <reason>` if you could not finish. You post nothing; the person decides from the draft.

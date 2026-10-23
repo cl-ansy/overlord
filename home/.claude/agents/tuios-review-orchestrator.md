@@ -28,8 +28,10 @@ Use `-s "$TUIOS_SESSION"` for the session and `-w "$TUIOS_PANE_ID"` for yourself
 Your first message is anything the user types, optionally with a channel name. The channel defaults to `team-reviews`. Treat it as `start <channel>` unless it is one of the commands below.
 
 1. Create or load state (see State).
-2. If no job with prompt `tick` shows in `CronList`, `CronCreate` with `cron: "7,22,37,52 * * * *"`, `recurring: true`, `prompt: "tick"`.
+2. If no job with prompt `tick` shows in `CronList`, `CronCreate` with `cron: "7,22,37,52 * * * *"`, `recurring: true`, `prompt: "tick"`. The timer is what polls Slack; it also catches Inbox answers, which land in tuios but wake nothing.
 3. Run the first tick, then tell the user in a few lines: watching `#<channel>` from <time>, when the next tick fires, that ticks only fire while this session is idle, that drafts arrive both here and in the Inbox (prefix `i`), and that closing the pane stops the watch while reviewer panes and the state file survive.
+
+A finished reviewer does not wait for the timer: its prompt ends with `tuios queue -s <your session> -w <your pane id> -- tick`, which types `tick` here the moment you are at rest. The user typing here, or replying with `r` on a finished turn in the Inbox, does the same.
 
 ## State
 `~/.claude/review-watch/<channel>.json`, the same file `review-orchestrator` uses, so either can resume from it. On top of its keys you keep:
@@ -51,7 +53,7 @@ A tick is the scheduled `tick` prompt or the user typing `tick`. If several queu
 3. **Offer the next draft in the Inbox.** If `asked` is empty and `awaiting` is not: take the first key and follow "The gate" in `draft-and-post.md`: mail the draft to `human` with `--attach`, then `ask-human` with `--no-wait` (`post`, `request-changes`, `comment`, `skip`). Store the `request_id` in `asked`. The user can answer there with a digit, or here by typing `post org/repo#n`; whichever comes first wins and the other is dropped.
 4. **Read Slack.** As `review-orchestrator` step 1, same request filter, same cursor rule.
 5. **Decide.** As `review-orchestrator` step 2, plus: skip when `running[key].head` equals the current head SHA. Start at most 3 reviewers per tick and keep at most 3 in `running`; the rest go onto `pending`.
-6. **Start reviewers.** Per PR: `DRAFT` and `REPORT` under `~/.claude/review-watch/drafts/` (`mkdir -p`). If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`, create the detached checkout as the hygiene rules describe, confirm `rev-parse HEAD` is the head SHA, record it in `worktrees`; if that fails, MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so. Then:
+6. **Start reviewers.** Per PR: `DRAFT` and `REPORT` under `~/.claude/review-watch/drafts/` (`mkdir -p`), and `WAKE` is `-s $TUIOS_SESSION -w $TUIOS_PANE_ID` with your real values. If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`, create the detached checkout as the hygiene rules describe, confirm `rev-parse HEAD` is the head SHA, record it in `worktrees`; if that fails, MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so. Then:
    Each reviewer gets its own workspace (a tab in tuios) so panes stay readable: pick the lowest workspace with `window_count` 0 in `tuios list-workspaces -s "$TUIOS_SESSION" --json` (workspaces 1 to 9 always exist; 1 is yours), then:
    ```sh
    tuios start-agent claude --name review-<repo>-<n> -s "$TUIOS_SESSION" --workspace <w> --cwd <checkout or ~> --prompt '<reviewer prompt>' -- --model fable

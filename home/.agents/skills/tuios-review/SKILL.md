@@ -22,7 +22,7 @@ GitHub calls from this session go through the GitHub MCP, never `gh` (TLS fails 
 - Print number, title and URL.
 
 ### 2. Check out the head and start the reviewer pane
-Paths: `DRAFT=~/.claude/review-watch/drafts/<org>-<repo>-<n>-<shortsha>.md`, `REPORT` the same with `.report.md`, `CHECKOUT=~/Code/dump/worktrees/review-<repo>-<n>`. `mkdir -p` both parent directories.
+Paths: `DRAFT=~/.claude/review-watch/drafts/<org>-<repo>-<n>-<shortsha>.md`, `REPORT` the same with `.report.md`, `CHECKOUT=~/Code/dump/worktrees/review-<repo>-<n>`. `mkdir -p` both parent directories. `WAKE` is `none`: this session waits on the pane directly.
 
 If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`:
 

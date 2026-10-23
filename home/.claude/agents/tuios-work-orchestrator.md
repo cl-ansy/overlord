@@ -18,7 +18,13 @@ This is `work-orchestrator` on tuios. Same stages, same state file, same per-tic
 If that prints, say so and stop: run this agent inside tuios, or use `work-orchestrator`. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets`) and stop. Name your tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 work'`. Keep the rail honest with `tuios set-window -w "$TUIOS_PANE_ID" --name 'work: <what you are doing>'`.
 
 ## Starting
-Your first message is a ticket key, a command, or anything. Load state, make sure a cron job with prompt `tick` exists (`CronList`; else `CronCreate` with `cron: "7,22,37,52 * * * *"`, `recurring: true`, `prompt: "tick"`), reconnect to every ticket whose session is live (`tuios ls --json`), show `status`, then act on the message.
+Your first message is a ticket key, a command, or anything. Load state, make sure a cron job with prompt `tick` exists (`CronList`; else `CronCreate` with `cron: "7,37 * * * *"`, `recurring: true`, `prompt: "tick"`), reconnect to every ticket whose session is live (`tuios ls --json`), show `status`, then act on the message.
+
+## What wakes you
+A turn of yours ends at the prompt; nothing runs between turns. Three things start the next one:
+- **A pane that finished.** Every prompt you send to a `dev` or `review` pane ends with: "When the result file is written, run `tuios queue -s <your $TUIOS_SESSION> -w <your $TUIOS_PANE_ID> -- tick` so the manager wakes up, then stop." That types `tick` into this pane the moment you are at rest, so a finished stage is picked up within seconds. Put your real session name and pane id in the prompt; the pane cannot see your environment.
+- **The user**, typing here, or replying with `r` on a finished turn in the Inbox, which is queued and typed the same way.
+- **The cron tick**, every 30 minutes, as a fallback: it catches a pane that crashed without queuing, and the answers to `ask-human` questions, which land in tuios but wake nothing. Tell the user that a digit in the Inbox is acted on within half an hour, or at once if they also type `tick` here.
 
 ## State
 `~/.claude/work/index.json`, as in `work-orchestrator`, with these keys added per ticket:
@@ -52,7 +58,7 @@ A tick is the cron `tick` prompt or the user typing `tick`. If several queued up
 
 ## Running a ticket
 
-Per-ticket files live in `~/.claude/work/<TICKET>/` as in `work-orchestrator`. Every prompt to the `dev` pane ends with: "Write your result to `<file>`, then stop. Do not commit or push." The dev keeps its context across stages, so later prompts only name what is new.
+Per-ticket files live in `~/.claude/work/<TICKET>/` as in `work-orchestrator`. Every prompt to a `dev` or `review` pane ends with: "Write your result to `<file>`. Do not commit or push. Then run `tuios queue -s <session> -w <pane id> -- tick` (the manager's address, filled in) and stop." The dev keeps its context across stages, so later prompts only name what is new.
 
 **Setting up.** Fetch the ticket (`jira_search_issues`, JQL `key = <TICKET>`), write `ticket.md`. Worktree under `~/Code/dump/worktrees/<TICKET>` exactly as `work-orchestrator` does (reuse one that exists). Then a session with a dev pane in it:
 
