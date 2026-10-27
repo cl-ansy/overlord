@@ -26,7 +26,7 @@ Every worktree you create lives under `~/Code/dump/worktrees/` (`mkdir -p` it fi
   ```
 - **Ticket worktrees** are `~/Code/dump/worktrees/<TICKET>`, on a branch named for the ticket. They are the lead's: track them, never remove them unasked.
 
-Remove a review checkout as soon as the agent that used it has stopped:
+Remove a review checkout when its PR is decided with `skip` or merges or closes, or when the orchestrator that owns it says so. In the tuios flow a posted review keeps its checkout, with its reviewer session, for follow-ups. The 24-hour sweep below still removes checkouts that are in no state file.
 
 ```
 git -C <repo> worktree remove --force <path>      # ok if the directory is already gone

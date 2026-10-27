@@ -39,6 +39,7 @@ Give the reviewer a session of its own, filed under the `review` space so it sit
 ```sh
 tuios start-agent claude --name reviewer -s review-<repo>-<n> --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model fable
 tuios set-session-space -s review-<repo>-<n> review
+tuios set-session-name -s review-<repo>-<n> '<repo>#<n>'
 tuios wait-for agent-state -s review-<repo>-<n> -w reviewer --until done,idle,errored,needs_input --timeout 1200000
 ```
 
@@ -50,7 +51,7 @@ When the wait returns with `needs_input`, the reviewer is blocked on a permissio
 Read `$DRAFT` and `$REPORT`. If the draft is missing, read the pane with `tuios agent-log -s review-<repo>-<n> -w reviewer --recap` and `capture-pane --scrollback --lines 80`, report what happened, clean up, and stop.
 
 ### 4. Decide
-Print the draft (body, each inline comment with its `file:line`, the recommended event). Then follow "The gate" in `draft-and-post.md`: mail the draft to `human`, `ask-human` with `post`, `request-changes`, `comment`, `skip`. On exit 2, tell the user the question is waiting in the Inbox, and continue when they answer there or here in their own words.
+Print the draft (body, each inline comment with its `file:line`, the recommended event). Then follow "The gate" in `draft-and-post.md`: mail the draft to `human`, `ask-human` with `post`, `approve`, `request-changes`, `comment`, `skip`. On exit 2, tell the user the question is waiting in the Inbox, and continue when they answer there or here in their own words.
 
 ### 5. Post and clean up
-Follow "Posting" and "After the decision" in `draft-and-post.md`. Report the review URL, or that the PR was skipped. Then give the hand-off prompt for whoever is fixing the PR: the report's findings, most severe first, each with `file:line`, defect, failure scenario, suggested fix, verified or not, in one fenced block.
+Follow "Posting" and "After the decision" in `draft-and-post.md`. Report the review URL, or that the PR was skipped. After a post the reviewer session stays open; nothing here watches for the merge, so tell the user to close it with `tuios kill-session review-<repo>-<n>` and remove the checkout when the PR is done (the `tuios-review-orchestrator` does this itself). Then give the hand-off prompt for whoever is fixing the PR: the report's findings, most severe first, each with `file:line`, defect, failure scenario, suggested fix, verified or not, in one fenced block.

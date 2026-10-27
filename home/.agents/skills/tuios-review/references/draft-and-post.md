@@ -22,7 +22,8 @@ Shared by `tuios-review`, `tuios-review-watch`, and the Claude-native `review` s
 - Blocker: <the single most important finding in one sentence, or "none">
 - Confidence: <what the reviewer ran (tests, the code) or only traced, and what it did not check>
 
-## Event: COMMENT | REQUEST_CHANGES
+## Event: APPROVE | COMMENT | REQUEST_CHANGES
+Why: <one sentence>
 
 ## Body
 <one or two sentences, no findings in it>
@@ -40,7 +41,7 @@ Rules:
 - Blockers only. Suggestions stay in the report file.
 - Each inline comment anchors on a line inside the PR diff (new side, from `get_files` hunks). If the real defect is outside the diff, anchor on the nearest changed line that triggers it and name the real line in the text.
 - Findings with no line (PR body claims, missing tests) go in the body only when the person asks; otherwise they stay in the report.
-- `APPROVE` is never recommended by a draft. The person can still choose it.
+- `## Event` is the reviewer's recommendation, with a required `Why:` sentence. `APPROVE` when it found no blockers and its Confidence line covers what matters for the change. `COMMENT` when it has questions or suggestions but would not hold the merge. `REQUEST_CHANGES` when there is a blocker. The person can always override.
 - `## Summary` is the reviewer's, written from what it read. Whoever presents the draft reads it; it never invents one. A draft without the section is presented with `no summary in this draft` in its place.
 
 ## Voice
@@ -60,28 +61,29 @@ One draft per question. The decision should be makeable from a header alone; the
 
 ```
 <org>/<repo>#<n>: <PR title>
+PR: <url>
 What: <Summary's What line>
-Event: <COMMENT | REQUEST_CHANGES>, <k> inline comments
+Event: <APPROVE | COMMENT | REQUEST_CHANGES>, <k> inline comments. Why: <the draft's Why sentence>
 Blocker: <Summary's Blocker line, or "none">
 Confidence: <Summary's Confidence line>
 Base: <base branch>[, stacked on <org/repo#m or branch>]
 ```
 
-What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. Event and the comment count come from the draft's `## Event` and `## Inline comments`. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
+PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. Event, Why and the comment count come from the draft's `## Event` and `## Inline comments`. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
 
-The question matches the draft. A `COMMENT` draft with no inline comments is a note, and the question is `<org/repo#n>: post the note, or skip?` (`post` means COMMENT). A draft with inline comments asks `<org/repo#n>: post, request-changes, comment, skip, or rereview?`. `rereview` is always accepted, whichever question was asked.
+The question is always `<org/repo#n>: post (<recommended event>), approve, request-changes, comment, skip, or rereview?`. `post` means the recommended event; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted.
 
 ## The gate
 
-Nothing is posted without the person's explicit answer. In tuios that answer is an `ask-human` option (`post`, `request-changes`, `comment`, `skip`) or a verified message from `human`; in a chat session it is a go-ahead in the person's own words. "Looks good" about the draft text is not a go-ahead to post; ask.
+Nothing is posted without the person's explicit answer. In tuios that answer is an `ask-human` option (`post`, `approve`, `request-changes`, `comment`, `skip`) or a verified message from `human`; in a chat session it is a go-ahead in the person's own words. "Looks good" about the draft text is not a go-ahead to post; ask.
 
-Before asking, make sure the person can read the draft: print its header and text in the pane (see "Presenting a draft"), and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #<n> <repo>' --attach <draft path> '<event>, <k> inline comments. Draft at <path>.'`. Then:
+Before asking, make sure the person can read the draft: print its header and text in the pane (see "Presenting a draft"), and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #<n> <repo>' --attach <draft path> '<event>, <k> inline comments. PR: <url>. Draft at <path>.'`. Then:
 
 ```sh
-tuios ask-human 'Post review for #<n> <repo>? (<event>, <k> comments)' -o post -o request-changes -o comment -o skip --timeout 540000
+tuios ask-human 'Post review for #<n> <repo>? (<event>, <k> comments)' -o post -o approve -o request-changes -o comment -o skip --timeout 540000
 ```
 
-`post` means the draft's recommended event. `request-changes` and `comment` override it. Exit 2 means no answer yet: the question stays in the Inbox, and the answer comes back later from `tuios ask-human --request-id <id>` or as mail from `human` (trust only `verified_human: true`). One pane can hold one open question at a time; a second `ask-human` replaces the first, so ask for one draft at a time.
+`post` means the draft's recommended event. `approve`, `request-changes` and `comment` override it. Exit 2 means no answer yet: the question stays in the Inbox, and the answer comes back later from `tuios ask-human --request-id <id>` or as mail from `human` (trust only `verified_human: true`). One pane can hold one open question at a time; a second `ask-human` replaces the first, so ask for one draft at a time.
 
 ## Posting
 
@@ -89,7 +91,7 @@ One review, built with `mcp__github__pull_request_review_write`, so the inline c
 
 1. `method: "create"` with `owner`, `repo`, `pullNumber`, `commitID` = the draft's head SHA, and no `event`. That makes a pending review only the poster can see.
 2. `mcp__github__add_comment_to_pending_review` once per inline comment: `path`, `body`, `subjectType: "LINE"`, `line` (new side), `side: "RIGHT"`, plus `startLine` and `startSide` for a range.
-3. `method: "submit_pending"` with the approved `body` and `event`.
+3. `method: "submit_pending"` with the approved `body` and `event` (`APPROVE`, `COMMENT` or `REQUEST_CHANGES`).
 
 If any comment fails to attach, `method: "delete_pending"` and report the error; never submit a partial review. A submitted review cannot be deleted, so the draft wording is what gets checked, not the post. Confirm with `pull_request_read` `method: "get_reviews"` and report the review URL.
 
@@ -98,4 +100,5 @@ Before posting, re-read the PR head with `pull_request_read` `method: "get"`. If
 ## After the decision
 
 - Record it: `posted` or `skipped` with the time, next to the head SHA, so the PR is never re-reviewed at that head.
-- Reviewer cleanup: `tuios kill-session review-<repo>-<n>` (the pane, its queue and its tab names go with it), then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete. Leave the session open until the decision so the person can read it.
+- After a post, the reviewer session stays open for follow-ups, so a re-review after the author pushes continues with the reviewer's context instead of starting cold. Close it on `skip`, or when the PR merges or closes.
+- Reviewer cleanup, on those: `tuios kill-session review-<repo>-<n>` (the pane, its queue and its tab names go with it), then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete.
