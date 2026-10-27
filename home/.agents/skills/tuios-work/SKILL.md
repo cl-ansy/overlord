@@ -19,7 +19,8 @@ Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b i                    the Inbox: the manager's last line is its question; r on that row replies to it
        ctrl+b /                    jump to a ticket's session: its dev pane is tab 1, the reviewer tab 2
        ctrl+b v  (in the dev pane) the ticket's diff; leave notes there and send them to the dev
-       type into the work pane     status, approve, revise, feedback, commit, push, pr, drop, cleanup, stop, list
+       type into the work pane     status, show, approve, revise, feedback, commit, push, pr, drop, cleanup, stop, list
+                                   one question at a time: a bare answer is for the ticket asked last; name another to skip ahead
 
 Worktrees are ~/Code/dump/worktrees/<TICKET>, as with /work. State is ~/.claude/work/index.json, shared
 with claude --agent work-orchestrator. Inline, in this session, without any of that: /work TICKET.

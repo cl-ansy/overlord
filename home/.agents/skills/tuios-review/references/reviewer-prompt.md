@@ -8,7 +8,7 @@ Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `
 
 > You are reviewing PR #{N} in `{ORG}/{REPO}` on github.example.com: {URL}. Jira: {TICKET}.
 >
-> You run in a tuios pane. Show progress in the rail: `tuios set-window -w "$TUIOS_PANE_ID" --name 'review #{N} {REPO}: <what you are doing>'` as you move between steps. If `tuios` fails, carry on without it.
+> You run in a tuios pane named `review-{REPO}-{N}`. Never rename it; the orchestrator finds you by that name. Show progress as you move between steps with `tuios set-agent-state working -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --harness claude-code -m '<what you are doing>'`. If `tuios` fails, carry on without it.
 >
 > GitHub data comes from the GitHub MCP (`mcp__github__*`). Never use `gh`. On `Missing user context in authorization header`, call `mcp__github__eiam_login` once (environment `prod`) and retry. On `failed to reconnect idle server`, retry once after a moment.
 >
@@ -23,7 +23,7 @@ Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `
 > 6. Stop exploring by your 30th tool call.
 > 7. Write two files, then stop:
 >    - `{REPORT}`: your full findings. Sections `Requirements Gap`, `Critical`, `Suggestions`, `Looks Good`, `Verdict`, then `Not reviewed` (files you did not open). Every finding: `file:line` (new-side), the defect, a concrete failure scenario, a suggested fix, and whether you verified it in code or are inferring.
->    - `{DRAFT}`: a draft review in the format and voice of `~/.agents/skills/tuios-review/references/draft-and-post.md`, blockers only. Anchor each inline comment on a line inside the diff.
+>    - `{DRAFT}`: a draft review in the format and voice of `~/.agents/skills/tuios-review/references/draft-and-post.md`, blockers only. Anchor each inline comment on a line inside the diff. Its `## Summary` is required: `What` is one sentence on what the PR does, from its title and body; `Blocker` is your single most important finding in one sentence, or `none`; `Confidence` says what you ran (tests, the code) or only traced, and what you did not check. The person decides from these three lines, so write them for someone who has not read the PR.
 >
 > 8. Unless `{WAKE}` is `none`, run `tuios queue {WAKE} -- tick` so the orchestrator picks the draft up now rather than on its next timer.
 >

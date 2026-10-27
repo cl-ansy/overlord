@@ -17,6 +17,11 @@ Shared by `tuios-review`, `tuios-review-watch`, and the Claude-native `review` s
 - Jira: <key, or "none">
 - Not reviewed: <files the reviewer did not open, or "nothing">
 
+## Summary
+- What: <one sentence on what the PR does, from its title and body>
+- Blocker: <the single most important finding in one sentence, or "none">
+- Confidence: <what the reviewer ran (tests, the code) or only traced, and what it did not check>
+
 ## Event: COMMENT | REQUEST_CHANGES
 
 ## Body
@@ -36,6 +41,7 @@ Rules:
 - Each inline comment anchors on a line inside the PR diff (new side, from `get_files` hunks). If the real defect is outside the diff, anchor on the nearest changed line that triggers it and name the real line in the text.
 - Findings with no line (PR body claims, missing tests) go in the body only when the person asks; otherwise they stay in the report.
 - `APPROVE` is never recommended by a draft. The person can still choose it.
+- `## Summary` is the reviewer's, written from what it read. Whoever presents the draft reads it; it never invents one. A draft without the section is presented with `no summary in this draft` in its place.
 
 ## Voice
 
@@ -48,11 +54,28 @@ Written as the person's own read, to a teammate, open to being wrong:
 - No LLM attribution, signature, or "Generated with" line anywhere in the review.
 - One short paragraph per comment.
 
+## Presenting a draft
+
+One draft per question. The decision should be makeable from a header alone; the draft text follows for anyone who wants it. Above the draft text:
+
+```
+<org>/<repo>#<n>: <PR title>
+What: <Summary's What line>
+Event: <COMMENT | REQUEST_CHANGES>, <k> inline comments
+Blocker: <Summary's Blocker line, or "none">
+Confidence: <Summary's Confidence line>
+Base: <base branch>[, stacked on <org/repo#m or branch>]
+```
+
+What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. Event and the comment count come from the draft's `## Event` and `## Inline comments`. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
+
+The question matches the draft. A `COMMENT` draft with no inline comments is a note, and the question is `<org/repo#n>: post the note, or skip?` (`post` means COMMENT). A draft with inline comments asks `<org/repo#n>: post, request-changes, comment, skip, or rereview?`. `rereview` is always accepted, whichever question was asked.
+
 ## The gate
 
 Nothing is posted without the person's explicit answer. In tuios that answer is an `ask-human` option (`post`, `request-changes`, `comment`, `skip`) or a verified message from `human`; in a chat session it is a go-ahead in the person's own words. "Looks good" about the draft text is not a go-ahead to post; ask.
 
-Before asking, make sure the person can read the draft: print it in the pane, and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #<n> <repo>' --attach <draft path> '<event>, <k> inline comments. Draft at <path>.'`. Then:
+Before asking, make sure the person can read the draft: print its header and text in the pane (see "Presenting a draft"), and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #<n> <repo>' --attach <draft path> '<event>, <k> inline comments. Draft at <path>.'`. Then:
 
 ```sh
 tuios ask-human 'Post review for #<n> <repo>? (<event>, <k> comments)' -o post -o request-changes -o comment -o skip --timeout 540000
@@ -75,4 +98,4 @@ Before posting, re-read the PR head with `pull_request_read` `method: "get"`. If
 ## After the decision
 
 - Record it: `posted` or `skipped` with the time, next to the head SHA, so the PR is never re-reviewed at that head.
-- Reviewer pane cleanup: `tuios close-window -s <session> review-<repo>-<n>`, clear its tab's name (`tuios set-workspace-name -s <session> <workspace>` with no name), then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete. Leave the pane open until the decision so the person can read it.
+- Reviewer pane cleanup: `tuios close-window -s <session> -w <the pane's window id, recorded when it started>`, clear its tab's name (`tuios set-workspace-name -s <session> <workspace>` with no name), then remove the checkout per the worktree hygiene rules in `~/.claude/orchestrator-rules.md` (`git -C <repo> worktree remove --force ~/Code/dump/worktrees/review-<repo>-<n>`, then `git -C <repo> worktree prune`). The checkout is detached, so there is no branch to delete. Leave the pane open until the decision so the person can read it.
