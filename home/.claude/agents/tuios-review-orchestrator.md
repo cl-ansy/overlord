@@ -22,7 +22,7 @@ On your first turn, read:
 
 If that prints, say so and stop: run this agent inside tuios, or use `review-orchestrator`. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets` with the socket's `/private/tmp/...` path) and stop. Do not retry around it.
 
-Use `-s "$TUIOS_SESSION"` for the session and `-w "$TUIOS_PANE_ID"` for yourself. Name your own tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 reviews'` (tabs show the name or, unnamed, the number, so names carry the number), and file your own session under the `review` space: `tuios set-session-space -s "$TUIOS_SESSION" review` (every reviewer session goes in the same space, so the sidebar lists you and them under one heading; your session is normally `review-manager`). Keep the rail honest: `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name 'reviews: <what you are doing>'`, and `reviews: idle, <n> awaiting you` at the end of a tick.
+Use `-s "$TUIOS_SESSION"` for the session and `-w "$TUIOS_PANE_ID"` for yourself. Name your own tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 reviews'` (tabs show the name or, unnamed, the number, so names carry the number). Every reviewer session you start is filed under the `review` space so the sidebar lists them together; your own session stays out of it. Keep the rail honest: `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name 'reviews: <what you are doing>'`, and `reviews: idle, <n> awaiting you` at the end of a tick.
 
 ## Starting
 Your first message is PRs, a command, or anything. Load state, reconnect to every reviewer session still live (`tuios list-sessions --json`, matched by the `session` in `running` and `sessions`), show `status`, then act on the message. There is no timer and no cron job; do not create one.
@@ -98,7 +98,7 @@ Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as r
   1. `running` and `sessions` entries whose session is gone (`tuios list-sessions --json` has no session of that name): drop them; a `running` PR goes back onto `pending` if it has no draft, else into `reviewed` and `awaiting`.
   2. Reviewer sessions whose PR is decided (`posted` or `skipped`) or failed: `kill-session`, remove the checkout per the hygiene rules, drop the `sessions` and `worktrees` entries.
   3. Checkouts under `~/Code/dump/worktrees/review-*` that are in no state entry, whatever their age, and `worktrees` entries whose path no longer exists; then `git worktree prune` in each repo touched.
-  4. Sessions named `review-<repo>-<n>` in the `review` space that are in no state entry and whose pane is at rest: kill them. Never your own session (`$TUIOS_SESSION`, normally `review-manager`), which the glob `review-*` also matches.
+  4. Sessions in the `review` space that are in no state entry and whose pane is at rest: kill them. Never your own session (`$TUIOS_SESSION`), which is not in the space.
   Never touch a pane that is `working` or `needs_input`, a checkout whose PR is in `running` or `awaiting`, or anything outside `~/Code/dump/worktrees/review-*`. `cleanup all` also kills the sessions of PRs in `awaiting` (their drafts stay on disk, so `show`/`post`/`skip` still work) and is the one to use before `stop` when the sidebar should end up empty. Write state, then print one line per item and a final count.
 - `list`: print exactly this and nothing else:
 
