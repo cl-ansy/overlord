@@ -5,7 +5,7 @@ description: Review one pull request in a visible tuios pane. Finds the PR, chec
 
 Review a pull request in a tuios pane: $ARGUMENTS
 
-The argument is a branch name, a PR URL, or `org/repo#n`. The reviewer runs in a pane in the `reviews` session; this session starts it, waits, and relays. Nothing is posted without an Inbox answer.
+The argument is a branch name, a PR URL, or `org/repo#n`. The reviewer runs in a session of its own under the `review` space; this session starts it, waits, and relays. Nothing is posted without an Inbox answer.
 
 Shared references, read them first:
 - `~/.agents/skills/tuios-review/references/reviewer-prompt.md`: what the reviewer pane is told.
@@ -32,22 +32,22 @@ git -C ~/Code/<repo> worktree add --detach "$CHECKOUT" FETCH_HEAD
 git -C "$CHECKOUT" rev-parse HEAD        # must equal the head SHA from step 1
 ```
 
-If the checkout already exists, a review of this PR is open or was left behind: say so and offer `tuios attach reviews` or removing it. If creating it fails, fall back to MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so.
+If the checkout already exists, a review of this PR is open or was left behind: say so and offer `tuios attach review-<repo>-<n>` or removing it. If creating it fails, fall back to MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so.
 
-Give the reviewer its own tab: the lowest workspace with `window_count` 0 in `tuios list-workspaces -s reviews --json` (1 to 9 always exist).
+Give the reviewer a session of its own, filed under the `review` space so it sits with the other reviews in the sidebar:
 
 ```sh
-tuios start-agent claude --name review-<repo>-<n> -s reviews --workspace <w> --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model fable
-tuios set-workspace-name -s reviews <w> '<w> #<n> <repo>'
-tuios wait-for agent-state -s reviews -w review-<repo>-<n> --until done,idle,errored,needs_input --timeout 1200000
+tuios start-agent claude --name reviewer -s review-<repo>-<n> --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model fable
+tuios set-session-space -s review-<repo>-<n> review
+tuios wait-for agent-state -s review-<repo>-<n> -w reviewer --until done,idle,errored,needs_input --timeout 1200000
 ```
 
-`start-agent` prints `ready` once the prompt is taken; a non-zero exit with "is not ready" means a first-run question in that pane (trusting the folder), which the user answers in the pane or the Inbox. Tell the user the pane name and that `tuios attach reviews` from a terminal shows it.
+`start-agent` creates the session and prints `ready` once the prompt is taken; a non-zero exit with "is not ready" means a first-run question in that pane (trusting the folder), which the user answers in the pane or the Inbox. Tell the user the session name and that `tuios attach review-<repo>-<n>` from a terminal shows it.
 
 ### 3. Wait and collect
 When the wait returns with `needs_input`, the reviewer is blocked on a permission or question. Say which pane, and that the Inbox (prefix `i`) answers it; do not answer it yourself. Wait again after the user has.
 
-Read `$DRAFT` and `$REPORT`. If the draft is missing, read the pane with `tuios agent-log -s reviews -w review-<repo>-<n> --recap` and `capture-pane --scrollback --lines 80`, report what happened, clean up, and stop.
+Read `$DRAFT` and `$REPORT`. If the draft is missing, read the pane with `tuios agent-log -s review-<repo>-<n> -w reviewer --recap` and `capture-pane --scrollback --lines 80`, report what happened, clean up, and stop.
 
 ### 4. Decide
 Print the draft (body, each inline comment with its `file:line`, the recommended event). Then follow "The gate" in `draft-and-post.md`: mail the draft to `human`, `ask-human` with `post`, `request-changes`, `comment`, `skip`. On exit 2, tell the user the question is waiting in the Inbox, and continue when they answer there or here in their own words.

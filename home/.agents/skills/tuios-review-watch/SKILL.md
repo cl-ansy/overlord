@@ -1,6 +1,6 @@
 ---
 name: tuios-review-watch
-description: Pointer for the PR review manager on tuios. It runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-review-orchestrator` in a pane of the `reviews` session, then hand it PRs to review. Use when the user says "tuios review watch", "review these PRs in tuios", or asks how to start, stop or answer it.
+description: Pointer for the PR review manager on tuios. It runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-review-orchestrator` in a pane of the `review-manager` session, then hand it PRs to review. Use when the user says "tuios review watch", "review these PRs in tuios", or asks how to start, stop or answer it.
 ---
 
 PR review manager on tuios. Arguments: $ARGUMENTS
@@ -10,14 +10,14 @@ The manager is not started from a session with this skill. `tuios-review-orchest
 Don't start, schedule or contact anything. Print this and stop:
 
 ```
-tuios attach reviews               opens or creates the session (tuios new reviews if it says no such session)
+tuios attach review-manager        opens or creates the session (tuios new review-manager if it says no such session)
 claude --agent tuios-review-orchestrator
                                    in a pane there; type PR URLs or org/repo#n to start
 
 Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b i                    the Inbox: a finished draft is a row, r replies with your decision
        type into the manager pane  PRs, status, show, post, skip, rereview, tick, cleanup, stop, list
-       ctrl+b n / ctrl+b p         move to a reviewer pane and back
+       ctrl+b /                    jump to a review's session (the manager and every review sit under the review space in the sidebar)
 
 One PR without the manager, from a claude pane in tuios:  /tuios-review org/repo#n
 Drafts land in ~/.claude/review-watch/drafts/. State is ~/.claude/review-watch/tuios.json.

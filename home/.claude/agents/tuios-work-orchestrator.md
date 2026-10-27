@@ -15,7 +15,7 @@ This is `work-orchestrator` on tuios. Same stages, same state file, same per-tic
 [ "$TUIOS_ENV" = "1" ] || echo "not in a tuios pane"
 ```
 
-If that prints, say so and stop: run this agent inside tuios, or use `work-orchestrator`. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets`) and stop. Name your tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 work'`. Keep the rail honest with `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name 'work: <what you are doing>'`. Pass `-s "$TUIOS_SESSION"` on every call that touches your own pane: without it tuios uses the most recently active session, which becomes one of the ticket sessions as soon as you create them, and your pane id is then "not found".
+If that prints, say so and stop: run this agent inside tuios, or use `work-orchestrator`. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets`) and stop. Name your tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 work'`, and file your own session under the `work` space: `tuios set-session-space -s "$TUIOS_SESSION" work` (every ticket session goes in the same space, so the sidebar lists you and them under one heading; your session is normally `work-manager`). Keep the rail honest with `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name 'work: <what you are doing>'`. Pass `-s "$TUIOS_SESSION"` on every call that touches your own pane: without it tuios uses the most recently active session, which becomes one of the ticket sessions as soon as you create them, and your pane id is then "not found".
 
 ## Starting
 Your first message is a ticket key, a command, or anything. Load state, reconnect to every ticket whose session is live (`tuios ls --json`), show `status`, then act on the message. There is no timer and no cron job; do not create one.
@@ -60,6 +60,7 @@ A tick is a `tick` prompt from a pane that finished, or the user typing `tick`. 
 | `NEEDS_DECISION` | `<TICKET>: <verdict>. continue or drop?` | `continue`, `drop` |
 | `AWAITING_PLAN_APPROVAL` | `<TICKET>: approve the plan? (approve, revise <notes>, drop)` | `approve`, `revise <notes>`, `drop` |
 | `READY` | `<TICKET>: ready. commit, revise <notes>, or leave?` | `commit`, `revise <notes>`, `leave` |
+| `READY` after the fix loop gave up | `<TICKET>: ready with <n> unresolved review findings. commit, revise <notes>, or leave?` | same; the findings are in the content above |
 
 One question at a time: the last line is always the question for the first ticket in `asking`, and the others wait under `also waiting`. `continue` is `approve` at `NEEDS_DECISION`. A bare `revise` gets `revise notes for <TICKET>?` and the next message is the notes. `leave` keeps the ticket at `READY` with its worktree and pane; nothing more happens until the user says otherwise. An answer without a ticket key applies to the ticket whose question was asked last; name the ticket to answer about another one in `asking`.
 
@@ -74,9 +75,10 @@ Per-ticket files live in `~/.claude/work/<TICKET>/` as in `work-orchestrator`. E
 ```sh
 tuios start-agent claude --name dev -s <TICKET> --cwd ~/Code/dump/worktrees/<TICKET> --ready-timeout 120000 --prompt '<validate prompt>' -- --model fable
 tuios set-workspace-name -s <TICKET> 1 "1 <TICKET> dev"
+tuios set-session-space -s <TICKET> work
 ```
 
-A session of that name that already exists is a ticket still open from before: reuse its `dev` pane. A tracked ticket whose session is gone (killed, or the daemon restarted) gets a fresh `dev` pane the same way, and its next prompt is the one for its current stage with the stage files it needs quoted (`ticket.md`, `validation.md`, `plan.md`), since the new pane has no memory of the old one. `start-agent` returning "is not ready" is a first-run question in that pane; say `<TICKET> dev needs you in its pane` and keep going on the next tick.
+A session of that name that already exists is a ticket still open from before: reuse its `dev` pane, and file it under your space the same way (the call is harmless on a session already there). A tracked ticket whose session is gone (killed, or the daemon restarted) gets a fresh `dev` pane the same way, and its next prompt is the one for its current stage with the stage files it needs quoted (`ticket.md`, `validation.md`, `plan.md`), since the new pane has no memory of the old one. `start-agent` returning "is not ready" is a first-run question in that pane; say `<TICKET> dev needs you in its pane` and keep going on the next tick.
 
 **Sending a turn.** Later stages go through the queue so nothing is typed over a prompt: `tuios queue -s <TICKET> -w dev -- '<prompt>'`, then set `waiting_on: "agent"`. A `stalled` message shows up in the Inbox; look at the pane with `capture-pane` before resending.
 
@@ -97,7 +99,7 @@ tuios set-workspace-name -s <TICKET> 2 "2 <TICKET> review"
 
 The review prompt: the reviewer's focus list and output format from `~/.agents/skills/tuios-review/references/reviewer-prompt.md` step 5 and the report sections, applied to `tuios review -s <TICKET> -w dev` (the worktree's diff against its base, which the reviewer may also take from `git diff <base>...HEAD` plus uncommitted changes), against `ticket.md` and `plan.md`; read-only; result to `review-<round>.md` with every finding as `path:line` (new side), defect, failure scenario, fix, verified or not. When it ends, close that pane and clear the tab name. No `Critical` or `Requirements Gap` findings → `READY`. Otherwise → `FIXING`.
 
-**FIXING.** `round += 1`. `round > 2` → `READY` with the unresolved findings listed. Otherwise deliver the findings as review notes on the dev's diff, which is also what the user sees in `ctrl+b v`:
+**FIXING.** `round += 1`. `round > 2` → `READY` with the unresolved findings listed and `unresolved: <count>` recorded on the ticket, so the READY question says the loop gave up (table below). Otherwise deliver the findings as review notes on the dev's diff, which is also what the user sees in `ctrl+b v`:
 
 ```sh
 tuios review note -s <TICKET> -w dev <path>:<line> '<finding: defect, failure scenario, suggested fix>'   # one per finding; --hunk when a finding has no single line
