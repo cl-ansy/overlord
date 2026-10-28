@@ -77,7 +77,7 @@ The question is always `<org/repo#n>: post (<recommended event>), approve, reque
 
 Nothing is posted without the person's explicit answer. In tuios that answer is an `ask-human` option (`post`, `approve`, `request-changes`, `comment`, `skip`) or a verified message from `human`; in a chat session it is a go-ahead in the person's own words. "Looks good" about the draft text is not a go-ahead to post; ask.
 
-Before asking, make sure the person can read the draft: print its header and text in the pane (see "Presenting a draft"), and in tuios also `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #<n> <repo>' --attach <draft path> '<event>, <k> inline comments. PR: <url>. Draft at <path>.'`. Then:
+Before asking, make sure the person can read the draft: print its header and text in the pane (see "Presenting a draft"). In tuios the reviewer has already mailed the draft to `human` (`reviewer-prompt.md` step 8), so it is in the Inbox too. Then:
 
 ```sh
 tuios ask-human 'Post review for #<n> <repo>? (<event>, <k> comments)' -o post -o approve -o request-changes -o comment -o skip --timeout 540000

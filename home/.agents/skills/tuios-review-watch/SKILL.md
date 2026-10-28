@@ -5,7 +5,7 @@ description: Pointer for the PR review manager on tuios. It runs as a main sessi
 
 PR review manager on tuios. Arguments: $ARGUMENTS
 
-The manager is not started from a session with this skill. `tuios-review-orchestrator` is a main session agent that runs inside a tuios pane. You give it PRs; it starts every reviewer as a visible pane beside it, offers each draft in the tuios Inbox and in its own window, and posts only after you answer. It has no timer and does not read Slack.
+The manager is not started from a session with this skill. `tuios-review-orchestrator` is a main session agent that runs inside a tuios pane. You give it PRs; it starts every reviewer as a visible pane beside it, and posts only after you answer. Each reviewer mails its finished draft to your Inbox; the manager runs when you type, and does nothing between your messages. It has no timer and does not read Slack.
 
 Don't start, schedule or contact anything. Print this and stop:
 
@@ -16,7 +16,7 @@ claude --agent tuios-review-orchestrator
 
 Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b i                    the Inbox: a finished draft is a row, r replies with your decision
-       type into the manager pane  PRs, status, show, post, skip, rereview, tick, cleanup, stop, list
+       type into the manager pane  PRs, status, show, post, skip, rereview, tick, cleanup, list
        ctrl+b /                    jump to a review's session (reviews are filed under the review space in the sidebar)
 
 One PR without the manager, from a claude pane in tuios:  /tuios-review org/repo#n
