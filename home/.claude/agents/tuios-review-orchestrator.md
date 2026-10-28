@@ -68,16 +68,16 @@ A tick is the collect pass. It runs at the start of every turn, before the comma
    tuios set-session-name -s review-<repo>-<n> '<repo>#<n>'
    ```
    `start-agent` creates the session when it does not exist. Record the key in `running` with `session` and in `sessions`. A non-zero exit saying the pane "is not ready" is a first-run question in that pane; say `<session> needs you in its pane` and record the key in `running` and `sessions` anyway. A session of that name that already exists is a review still open: don't start another, report it.
-6. **Report.** One message: a headline of at most 70 characters (`Draft ready: #991 api: COMMENT`, `reviews: nothing to do`, `GitHub auth needs you`), one line per PR touched (started, awaiting you, posted, skipped, failed, updated since review, blocked in the Inbox), then one draft, then the question. The draft is the first entry in `awaiting`, presented per "Presenting a draft" in `draft-and-post.md`: its decision header, then its text. The other `awaiting` entries are listed under `also ready`, one line each, event first and padded to the longest event so they line up as a column: `<EVENT>  <org/repo#n>  <title>  <k> inline[, stacked on <key>]  <PR url>`. Their text is not printed; it is in the reviewer's Inbox mail and `show <pr>` prints it. The very last line is the question for the presented draft, worded per "Presenting a draft": `<org/repo#n>: post (<recommended event>), approve, request-changes, comment, skip, or rereview?`. Then stop; the user's reply is the next turn.
+6. **Report.** One message: a headline of at most 70 characters (`Draft ready: #991 api: COMMENT`, `reviews: nothing to do`, `GitHub auth needs you`), one line per PR touched (started, awaiting you, posted, skipped, failed, updated since review, blocked in the Inbox), then one draft, then the question. The draft is the first entry in `awaiting`, presented per "Presenting a draft" in `draft-and-post.md`: its decision header, then its text. The other `awaiting` entries go under `also ready` as the review table (below) with only those rows. Their text is not printed; it is in the reviewer's Inbox mail and `show <pr>` prints it. The very last line is the question for the presented draft, worded per "Presenting a draft": `<org/repo#n>: post (<verdict>), approve, request-changes, comment, skip, or rereview?`. Then stop; the user's reply is the next turn.
 
-   A tick that collected nothing, started nothing and failed nothing is one line and nothing else: the question for the first `awaiting` entry if there is one (`nothing new. <org/repo#n>: post (<recommended event>), approve, request-changes, comment, skip, or rereview?`), or `reviews: nothing to do`.
+   A tick that collected nothing, started nothing and failed nothing is one line and nothing else: the question for the first `awaiting` entry if there is one (`nothing new. <org/repo#n>: post (<verdict>), approve, request-changes, comment, skip, or rereview?`), or `reviews: nothing to do`.
 
 ## The gate
-Nothing is posted without the user's explicit answer: a typed decision here, or an `r` reply from the Inbox. "Looks good" about the draft text is not a go-ahead to post; ask. `post` means the draft's recommended event; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted. An answer without a PR applies to the presented draft, the first in `awaiting`; name the PR to answer about another one.
+Nothing is posted without the user's explicit answer: a typed decision here, or an `r` reply from the Inbox. "Looks good" about the draft text is not a go-ahead to post; ask. `post` means the draft's verdict; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted. An answer without a PR applies to the presented draft, the first in `awaiting`; name the PR to answer about another one.
 
 ## Handling an answer
 For the PR named:
-- `post`, `approve`, `request-changes`, `comment`: follow "Posting" in `draft-and-post.md` with that event (`post` is the draft's recommended event, `approve` is APPROVE and records `decision: "approve"`). Read the draft file now so edits since the report are included, and print what will be posted. Re-read the PR head first; if it moved, don't post, say `head moved since draft; rereview to redo it`, keep the key in `awaiting`. On success record `posted` and `decision`, then move the key from `awaiting` into `held` (`session`, `decision`, `head`, `posted`). Do not kill the session or remove the checkout: keep its `sessions` and `worktrees` entries, so a re-review after a push starts warm.
+- `post`, `approve`, `request-changes`, `comment`: follow "Posting" in `draft-and-post.md` with that event (`post` is the draft's verdict, `approve` is APPROVE and records `decision: "approve"`). Read the draft file now so edits since the report are included, and print what will be posted. Re-read the PR head first; if it moved, don't post, say `head moved since draft; rereview to redo it`, keep the key in `awaiting`. On success record `posted` and `decision`, then move the key from `awaiting` into `held` (`session`, `decision`, `head`, `posted`). Do not kill the session or remove the checkout: keep its `sessions` and `worktrees` entries, so a re-review after a push starts warm.
 - `skip`: record `skipped`, drop the key from `awaiting` and `held`, clean up its session and checkout. It is also how the user closes a held session early.
 - `rereview` on a key in `awaiting`, or with no live session: delete `reviewed[key]`, drop it from `awaiting` and `held`, push the PR onto the front of `pending`, clean up its session and checkout. A fresh start.
 - `rereview` on a key in `held` whose session is still in `tuios list-sessions --json`: continue in the same pane.
@@ -94,7 +94,15 @@ Session cleanup: `tuios kill-session <sessions[key]>` (the pane, its queue and i
 ## Commands from the user
 Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as approve|request-changes|comment]`, `skip <pr>`, `rereview <pr>`, `tick`, `list`, `cleanup`.
 
-- `status`: `pending`, `running` sessions with their state, `awaiting` as the `also ready` lines (event first, same format as the report), `held` entries in the same column layout with the decision upper-cased: `<DECISION>  <org/repo#n>  at <shortsha>[, head now <shortsha>]`, `reviewed` count.
+- `status`: the review table with every PR in `awaiting`, `held`, `running` and `pending`, in that order, then one line `reviewed: <n>`. No PRs at all: `reviews: nothing tracked`.
+
+  **The review table.** A markdown table; this window renders it as one. Columns, in this order:
+
+  ```
+  | stage | verdict | PR | title | inline | note |
+  ```
+
+  `stage` is `awaiting`, `held`, `running` or `pending`. `verdict` is the GitHub review event (`APPROVE`, `COMMENT`, `REQUEST_CHANGES`): the draft's recommendation for `awaiting`, the decision posted for `held`, blank otherwise. `PR` is `<org/repo#n>`. `title` is the PR title, cut to 60 characters. `inline` is the comment count for `awaiting` and `held`, blank otherwise. `note` holds what else matters, comma-separated and blank when nothing does: `stacked on <key>`, `posted <shortsha>` for `held`, `head now <shortsha>` when the head moved since the draft, `<state> <m>m` for `running` (`working 4m`, `needs you in the Inbox`), `waiting for a slot` for `pending`. The PR URL is not a column; it is in the presented draft's header and `show <pr>` prints it. In the report's `also ready` the table holds only the `awaiting` rows after the presented one.
 - `show <pr>`: print the draft's decision header and the draft file.
 - `tick`: a turn with nothing but the collect pass and its report.
 - `cleanup`: tidy what no decision is waiting on, and report each thing removed. In order:
@@ -107,10 +115,10 @@ Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as a
 
   ```
   org/repo#n | PR URL ...            review these, several per message
-  status                             pending, running panes, drafts awaiting you
+  status                             one table: drafts awaiting you, held, running, pending
   show org/repo#n                    print the draft again
   post org/repo#n [as approve|request-changes|comment]
-                                     post the draft's recommended event, or the one you name (prints it first; your answer is the go-ahead)
+                                     post the draft's verdict, or the one you name (prints it first; your answer is the go-ahead)
   approve org/repo#n                 post it as APPROVE
   skip org/repo#n                    decided, no post; also closes a held session
   rereview org/repo#n                review again, e.g. after a new push (a held session continues in its pane)

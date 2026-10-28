@@ -69,9 +69,9 @@ Confidence: <Summary's Confidence line>
 Base: <base branch>[, stacked on <org/repo#m or branch>]
 ```
 
-PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. The `>>` line is the recommendation, first so it reads at a glance: its event, Why and comment count come from the draft's `## Event` and `## Inline comments`. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
+PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. The `>>` line is the verdict, first so it reads at a glance: the event, Why and comment count come from the draft's `## Event` and `## Inline comments`. "Verdict" is the word for it in headers and tables; `## Event` in the draft file keeps GitHub's name for the field it is posted as. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
 
-The question is always `<org/repo#n>: post (<recommended event>), approve, request-changes, comment, skip, or rereview?`. `post` means the recommended event; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted.
+The question is always `<org/repo#n>: post (<verdict>), approve, request-changes, comment, skip, or rereview?`. `post` means the draft's verdict; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted.
 
 ## The gate
 
@@ -83,7 +83,7 @@ Before asking, make sure the person can read the draft: print its header and tex
 tuios ask-human 'Post review for #<n> <repo>? (<event>, <k> comments)' -o post -o approve -o request-changes -o comment -o skip --timeout 540000
 ```
 
-`post` means the draft's recommended event. `approve`, `request-changes` and `comment` override it. Exit 2 means no answer yet: the question stays in the Inbox, and the answer comes back later from `tuios ask-human --request-id <id>` or as mail from `human` (trust only `verified_human: true`). One pane can hold one open question at a time; a second `ask-human` replaces the first, so ask for one draft at a time.
+`post` means the draft's verdict. `approve`, `request-changes` and `comment` override it. Exit 2 means no answer yet: the question stays in the Inbox, and the answer comes back later from `tuios ask-human --request-id <id>` or as mail from `human` (trust only `verified_human: true`). One pane can hold one open question at a time; a second `ask-human` replaces the first, so ask for one draft at a time.
 
 ## Posting
 
