@@ -1,6 +1,6 @@
 ---
 name: tuios-review
-description: Review one pull request in a visible tuios pane. Finds the PR, checks its head out detached under ~/Code/dump/worktrees/, starts a reviewer agent in a tuios pane you can watch and type into, waits for it, shows the draft, asks for a decision through the tuios Inbox, and posts only on an explicit answer. Use when the user says "tuios review", "review this PR in a pane", or wants the pane-based version of /review. Needs tuios 0.10+ with the claude-code integration installed.
+description: Review one pull request in a visible tuios pane. Finds the PR, checks its head out on a local review/<n> branch under ~/Code/dump/worktrees/, starts a reviewer agent in a tuios pane you can watch and type into, waits for it, shows the draft, asks for a decision through the tuios Inbox, and posts only on an explicit answer. Use when the user says "tuios review", "review this PR in a pane", or wants the pane-based version of /review. Needs tuios 0.10+ with the claude-code integration installed.
 ---
 
 Review a pull request in a tuios pane: $ARGUMENTS
@@ -28,7 +28,7 @@ If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`:
 
 ```sh
 git -C ~/Code/<repo> fetch origin pull/<n>/head
-git -C ~/Code/<repo> worktree add --detach "$CHECKOUT" FETCH_HEAD
+git -C ~/Code/<repo> worktree add -B review/<n> "$CHECKOUT" FETCH_HEAD
 git -C "$CHECKOUT" rev-parse HEAD        # must equal the head SHA from step 1
 ```
 

@@ -18,12 +18,13 @@ If a subagent stops at its turn limit without delivering a result, `SendMessage`
 ## Worktree hygiene
 Every worktree you create lives under `~/Code/dump/worktrees/` (`mkdir -p` it first), never inside a repo or next to one, and you create it yourself with `git -C <repo> worktree add`. Don't use the harness's `isolation: "worktree"`; it builds the worktree from the session's own directory, not the repo you are working on.
 
-- **Review checkouts** are `~/Code/dump/worktrees/review-<repo>-<n>`, detached at the PR head, with no branch to clean up:
+- **Review checkouts** are `~/Code/dump/worktrees/review-<repo>-<n>`, on a local branch `review/<n>` at the PR head. The branch exists only so the tuios rail labels the session with it (a detached checkout shows as `detached@<sha>`); it is never pushed:
   ```
   git -C <repo> fetch origin pull/<n>/head
-  git -C <repo> worktree add --detach <path> FETCH_HEAD
+  git -C <repo> worktree add -B review/<n> <path> FETCH_HEAD
   git -C <path> rev-parse HEAD                       # must match the PR head SHA
   ```
+  To move an existing checkout to a new head: `git -C <path> fetch origin pull/<n>/head && git -C <path> checkout -B review/<n> FETCH_HEAD`.
 - **Ticket worktrees** are `~/Code/dump/worktrees/<TICKET>`, on a branch named for the ticket. They are the lead's: track them, never remove them unasked.
 
 Remove a review checkout when its PR is decided with `skip` or merges or closes, or when the orchestrator that owns it says so. In the tuios flow a posted review keeps its checkout, with its reviewer session, for follow-ups. The 24-hour sweep below still removes checkouts that are in no state file.
@@ -31,10 +32,11 @@ Remove a review checkout when its PR is decided with `skip` or merges or closes,
 ```
 git -C <repo> worktree remove --force <path>      # ok if the directory is already gone
 git -C <repo> worktree prune
+git -C <repo> branch -D review/<n>                 # the branch you made for it; ok if already gone
 git -C <repo> worktree list                        # confirm it is gone
 ```
 
-Only ever remove paths matching `~/Code/dump/worktrees/review-*`. Never run `worktree remove` on any other path, never touch a repo's main checkout, never `git reset`, `stash`, `checkout` or `clean` in it, and never delete a branch you didn't create. If a removal fails for a reason other than "already gone", report the exact error and leave it.
+Only ever remove paths matching `~/Code/dump/worktrees/review-*` and branches matching `review/<n>` that you created. Never run `worktree remove` on any other path, never touch a repo's main checkout, never `git reset`, `stash`, `checkout` or `clean` in it, and never delete any other branch. If a removal fails for a reason other than "already gone", report the exact error and leave it.
 
 Sweep at the start of each unit of work:
 - Every `~/Code/dump/worktrees/review-*` that isn't in your state and whose mtime is older than 24 hours. Find its repo with `git -C <path> rev-parse --git-common-dir`, then remove it as above. A recent one may belong to a review running in another session; leave it.
