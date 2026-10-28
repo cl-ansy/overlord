@@ -61,15 +61,15 @@ One draft per question. The decision should be makeable from a header alone; the
 
 ```
 <org>/<repo>#<n>: <PR title>
+>> <APPROVE | COMMENT | REQUEST_CHANGES>, <k> inline. Why: <the draft's Why sentence>
 PR: <url>
 What: <Summary's What line>
-Event: <APPROVE | COMMENT | REQUEST_CHANGES>, <k> inline comments. Why: <the draft's Why sentence>
 Blocker: <Summary's Blocker line, or "none">
 Confidence: <Summary's Confidence line>
 Base: <base branch>[, stacked on <org/repo#m or branch>]
 ```
 
-PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. Event, Why and the comment count come from the draft's `## Event` and `## Inline comments`. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
+PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. The `>>` line is the recommendation, first so it reads at a glance: its event, Why and comment count come from the draft's `## Event` and `## Inline comments`. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
 
 The question is always `<org/repo#n>: post (<recommended event>), approve, request-changes, comment, skip, or rereview?`. `post` means the recommended event; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted.
 
