@@ -21,9 +21,12 @@ Every worktree you create lives under `~/Code/dump/worktrees/` (`mkdir -p` it fi
 - **Review checkouts** are `~/Code/dump/worktrees/review-<repo>-<n>`, on a local branch `review/<n>` at the PR head. The branch exists only so the tuios rail labels the session with it (a detached checkout shows as `detached@<sha>`); it is never pushed:
   ```
   git -C <repo> fetch origin pull/<n>/head
-  git -C <repo> worktree add -B review/<n> <path> FETCH_HEAD
+  git -C <repo> worktree add --no-checkout -B review/<n> <path> FETCH_HEAD
+  git -C <path> sparse-checkout set --no-cone '/*' '!/.vscode'
+  git -C <path> checkout review/<n>
   git -C <path> rev-parse HEAD                       # must match the PR head SHA
   ```
+  The sparse checkout leaves `.vscode/` out: the Claude Code sandbox denies writes to any `.vscode/` directory, so a plain `worktree add` fails on repos that commit one. The setting is per-worktree, so moving to a new head needs nothing extra.
   To move an existing checkout to a new head: `git -C <path> fetch origin pull/<n>/head && git -C <path> checkout -B review/<n> FETCH_HEAD`.
 - **Ticket worktrees** are `~/Code/dump/worktrees/<TICKET>`, on a branch named for the ticket. They are the lead's: track them, never remove them unasked.
 
