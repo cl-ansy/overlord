@@ -49,8 +49,8 @@ A tick is a `tick` prompt from a pane that finished, or the user typing `tick`. 
 3. **Put questions to the user.** For every ticket that reached a question this tick: mail its content (verdict, plan, or result) to `human` (`tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject '<TICKET>: <question>' --attach <file> '<body>'`) so it is readable from the Inbox, and append the ticket to `asking`, the ordered list of tickets waiting on the user. Every new question is mailed, but the report presents only the first (below); the answer arrives as the next prompt, typed here or as an `r` reply from the Inbox.
 
    The body is what the user decides from without opening the attachment, a few lines filled from the stage files:
-   - `NEEDS_DECISION`: the verdict line from `validation.md`, and the reason under it in one sentence.
-   - `AWAITING_PLAN_APPROVAL`: the approach from `plan.md` in at most three lines, then `Files: <the files it touches>`.
+   - `NEEDS_DECISION`: the verdict line from `validation.md`, and its evidence in one sentence.
+   - `AWAITING_PLAN_APPROVAL`: the steps from `plan.md` in at most three lines, `Files: <the files it touches>`, then `Open: <its open questions, or none>`.
    - `READY`: `Changed: <one sentence from build.md>`, `Tests: <pass/fail line from test.md>`, `Review: <n> findings, <m> unresolved` from the last `review-<round>.md`.
 
    End the body with the ticket title. If a line holds an apostrophe, pass the body with a quoted heredoc (`"$(cat <<'EOF' ... EOF)"`) instead of single quotes.
