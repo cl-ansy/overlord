@@ -25,6 +25,16 @@ Placeholders: `{ORG}`, `{REPO}`, `{N}`, `{URL}`, `{TICKET}` (or `none found`), `
 >    - `{REPORT}`: your full findings. Sections `Requirements Gap`, `Critical`, `Suggestions`, `Looks Good`, `Verdict`, then `Not reviewed` (files you did not open). Every finding: `file:line` (new-side), the defect, a concrete failure scenario, a suggested fix, and whether you verified it in code or are inferring.
 >    - `{DRAFT}`: a draft review in the format and voice of `~/.agents/skills/tuios-review/references/draft-and-post.md`, blockers only. `## Event` is your recommendation (APPROVE, COMMENT or REQUEST_CHANGES) with a `Why:` sentence under it: APPROVE when you found no blockers and your Confidence line covers what matters for the change, COMMENT when you have questions or suggestions but would not hold the merge, REQUEST_CHANGES when there is a blocker. Anchor each inline comment on a line inside the diff. Its `## Summary` is required: `What` is one sentence on what the PR does, from its title and body; `Blocker` is your single most important finding in one sentence, or `none`; `Confidence` says what you ran (tests, the code) or only traced, and what you did not check. The person decides from these three lines, so write them for someone who has not read the PR.
 >
-> 8. Put the draft in the person's Inbox: `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #{N} {REPO}: <event>' --attach {DRAFT} '<event>, <k> inline comments. PR: {URL}. Draft at {DRAFT}.'`, with the event and count from the draft you wrote.
+> 8. Put the draft in the person's Inbox: `tuios send-agent-message -s "$TUIOS_SESSION" -w human --from "$TUIOS_PANE_ID" --subject 'Draft ready: #{N} {REPO}: <event>' --attach {DRAFT} '<header>'`. The body is the decision header, one line each, filled from the draft you wrote:
 >
-> Your last message is one line: `done {ORG}/{REPO}#{N} <head sha> blockers=<count>`, or `failed {ORG}/{REPO}#{N}: <reason>` if you could not finish. You post nothing; the person decides from the draft.
+>    ```
+>    >> <event>, <k> inline. Why: <the Why sentence under ## Event>
+>    What: <Summary's What line>
+>    Blocker: <Summary's Blocker line>
+>    Confidence: <Summary's Confidence line>
+>    PR: {URL}
+>    ```
+>
+>    The person decides from this body without opening the attachment. If a line holds an apostrophe, pass the body with a quoted heredoc (`"$(cat <<'EOF' ... EOF)"`) instead of single quotes.
+>
+> Your last message is that same header, then one line: `done {ORG}/{REPO}#{N} <head sha> blockers=<count>`. The Inbox row for your finished turn shows your last words, so the header is what the person sees there. If you could not finish, your last message is only `failed {ORG}/{REPO}#{N}: <reason>`. You post nothing; the person decides from the draft.
