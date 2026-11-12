@@ -1,6 +1,7 @@
 ---
 name: forge
 description: End-to-end pipeline from idea to implementation. Creates a Jira ticket, designs the approach, implements in a worktree, tests, and reviews. Use when the user says "forge", "build this idea", "take this from idea to code", or wants the full pipeline from concept to implementation.
+disable-model-invocation: true
 ---
 
 Take the following idea from concept to implementation: $ARGUMENTS

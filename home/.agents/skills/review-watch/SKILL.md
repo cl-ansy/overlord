@@ -1,6 +1,6 @@
 ---
 name: review-watch
-description: Pointer for the PR review watch. The watch runs as the main session agent, not from this skill: start it with `claude --agent review-orchestrator` in a dedicated window. Use when the user says "review-watch", "watch the channel for PRs", or asks how to start, stop or interact with it.
+description: 'Pointer for the PR review watch. The watch runs as the main session agent, not from this skill: start it with `claude --agent review-orchestrator` in a dedicated window. Use when the user says "review-watch", "watch the channel for PRs", or asks how to start, stop or interact with it.'
 ---
 
 PR-review watch. Arguments: $ARGUMENTS

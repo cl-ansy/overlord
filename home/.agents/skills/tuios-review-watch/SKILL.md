@@ -1,6 +1,6 @@
 ---
 name: tuios-review-watch
-description: Pointer for the PR review manager on tuios. It runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-review-orchestrator` in a pane of the `review` session, then hand it PRs to review. Use when the user says "tuios review watch", "review these PRs in tuios", or asks how to start, stop or answer it.
+description: 'Pointer for the PR review manager on tuios. It runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-review-orchestrator` in a pane of the `review` session, then hand it PRs to review. Use when the user says "tuios review watch", "review these PRs in tuios", or asks how to start, stop or answer it.'
 ---
 
 PR review manager on tuios. Arguments: $ARGUMENTS

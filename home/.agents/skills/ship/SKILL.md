@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Prepare the current work to be merged - runs tests, type checks, lints, gets a code review, commits, and creates a PR. Use when the user says "ship it", "let's merge", "prepare a PR", or wants to finalize their work.
+disable-model-invocation: true
 ---
 
 Prepare the current work to be merged. $ARGUMENTS

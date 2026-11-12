@@ -1,6 +1,7 @@
 ---
 name: triage
 description: Pull your Jira backlog, prioritize by effort and impact, and suggest what to work on next. Use when the user says "triage", "what should I work on", "prioritize my backlog", or wants help deciding what to tackle next.
+disable-model-invocation: true
 ---
 
 Triage and prioritize the current backlog.

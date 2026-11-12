@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Refactor code without changing behavior: duplication, naming, control flow, types
+description: 'Refactor code without changing behavior: duplication, naming, control flow, types'
 argument-hint: <target>
 disable-model-invocation: true
 ---

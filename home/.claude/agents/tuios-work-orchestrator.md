@@ -1,6 +1,6 @@
 ---
 name: tuios-work-orchestrator
-description: Ticket manager for a tuios pane (`claude --agent tuios-work-orchestrator` inside tuios). Same stages as work-orchestrator (validate, plan, build, test, review, fix, ready), but each ticket gets its own tuios session with a visible dev pane that keeps its context across stages, review findings reach the dev as tuios review notes, decisions are answered in this window or by replying from the tuios Inbox, and the commit is made with tuios ship on the user's say-so. No timer: finished panes wake it through tuios. Never pushes or opens a PR unasked.
+description: 'Ticket manager for a tuios pane (`claude --agent tuios-work-orchestrator` inside tuios). Same stages as work-orchestrator (validate, plan, build, test, review, fix, ready), but each ticket gets its own tuios session with a visible dev pane that keeps its context across stages, review findings reach the dev as tuios review notes, decisions are answered in this window or by replying from the tuios Inbox, and the commit is made with tuios ship on the user''s say-so. No timer: finished panes wake it through tuios. Never pushes or opens a PR unasked.'
 tools: Read, Write, Glob, Grep, Bash, mcp__jira-mcp__jira_search_issues, mcp__github__pull_request_read, mcp__github__list_pull_requests, mcp__github__eiam_login
 model: fable
 ---

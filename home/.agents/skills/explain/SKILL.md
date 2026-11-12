@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Explain code in plain English: what it does, how it works, key decisions, gotchas
+description: 'Explain code in plain English: what it does, how it works, key decisions, gotchas'
 argument-hint: [target]
 disable-model-invocation: true
 ---

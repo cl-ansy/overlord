@@ -1,6 +1,7 @@
 ---
 name: standup
 description: Generate a standup update from Jira activity and git history. Use when the user asks for a standup, daily update, or status summary.
+disable-model-invocation: true
 ---
 
 Generate a standup update.

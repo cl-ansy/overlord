@@ -1,6 +1,6 @@
 ---
 name: tuios-work
-description: Pointer for working Jira tickets on tuios. The manager runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-work-orchestrator` in a pane of the `work` session. Each ticket gets its own tuios session with a visible dev pane, review notes, Inbox decisions and tuios ship for the commit. Use when the user says "tuios work", "work on this ticket in tuios", or asks how to start, answer or stop it.
+description: 'Pointer for working Jira tickets on tuios. The manager runs as a main session agent inside a tuios pane, not from this skill: start it with `claude --agent tuios-work-orchestrator` in a pane of the `work` session. Each ticket gets its own tuios session with a visible dev pane, review notes, Inbox decisions and tuios ship for the commit. Use when the user says "tuios work", "work on this ticket in tuios", or asks how to start, answer or stop it.'
 ---
 
 Jira tickets on tuios. Arguments: $ARGUMENTS

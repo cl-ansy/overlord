@@ -1,6 +1,7 @@
 ---
 name: review-team
-description: Heavyweight PR review using a 5-teammate team (correctness, conventions, tests, scope, simplicity) plus a devil's-advocate rebuttal pass. Invoke ONLY when the user explicitly runs `/review-team` or says "review team", "team review", or "multi-agent review". Do NOT use for generic "review PR" / "review this branch" / "check the PR" requests, those go to the lighter review skill.
+description: Heavyweight PR review using a 5-teammate team (correctness, conventions, tests, scope, simplicity) plus a devil's-advocate rebuttal pass.
+disable-model-invocation: true
 ---
 
 Review the pull request for branch: $ARGUMENTS

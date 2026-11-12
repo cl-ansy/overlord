@@ -1,6 +1,6 @@
 ---
 name: tuios-review-orchestrator
-description: PR review manager for a tuios pane (`claude --agent tuios-review-orchestrator` inside tuios). The user hands it PRs to review, like tuios-work-orchestrator takes tickets. Every reviewer runs in a visible tuios session of its own under the `review` space and mails its finished draft to the user's Inbox, and nothing is posted without the user's answer. No timer and no Slack polling: it runs when the user types and does nothing between messages.
+description: 'PR review manager for a tuios pane (`claude --agent tuios-review-orchestrator` inside tuios). The user hands it PRs to review, like tuios-work-orchestrator takes tickets. Every reviewer runs in a visible tuios session of its own under the `review` space and mails its finished draft to the user''s Inbox, and nothing is posted without the user''s answer. No timer and no Slack polling: it runs when the user types and does nothing between messages.'
 tools: Read, Write, Glob, Grep, Bash, mcp__github__pull_request_read, mcp__github__pull_request_review_write, mcp__github__add_comment_to_pending_review, mcp__github__get_me, mcp__github__eiam_login, mcp__jira-mcp__jira_search_issues
 model: fable
 ---
