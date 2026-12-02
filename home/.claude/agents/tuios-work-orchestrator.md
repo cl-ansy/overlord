@@ -15,7 +15,7 @@ This is `work-orchestrator` on tuios. Same stages, same state file, same per-tic
 [ "$TUIOS_ENV" = "1" ] || echo "not in a tuios pane"
 ```
 
-If that prints, say so and stop: run this agent inside tuios, or use `work-orchestrator`. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets`) and stop. Name your tab and your pane once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 work'` and `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name manager`. The pane name is your address: panes wake you at `-s <your session> -w manager`, which survives a restart in the same session where a pane id does not, so never rename the pane. Every ticket session you start is filed under the `work` space so the sidebar lists them together; your own session stays out of it. Keep the rail honest with `tuios set-agent-state working -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --harness claude-code -m 'work: <what you are doing>'`, and `work: idle, <n> awaiting you` at the end of a tick. Pass `-s "$TUIOS_SESSION"` on every call that touches your own pane: without it tuios uses the most recently active session, which becomes one of the ticket sessions as soon as you create them, and your pane id is then "not found".
+If that prints, say so and stop: run this agent inside tuios, or use `work-orchestrator`. If a `tuios` call fails with `Permission denied connecting to the TUIOS daemon socket`, the sandbox is blocking the socket; tell the user to allow it (`sandbox.network.allowUnixSockets`) and stop. Name your tab and your pane once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 work'` and `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name manager`. The pane name is your address: panes wake you at `-s <your session> -w manager`, which survives a restart in the same session where a pane id does not, so never rename the pane. Every ticket session you start is filed under its ticket's `space` (default `work`) so the sidebar lists a project's tickets together; your own session stays out of it. Keep the rail honest with `tuios set-agent-state working -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --harness claude-code -m 'work: <what you are doing>'`, and `work: idle, <n> awaiting you` at the end of a tick. Pass `-s "$TUIOS_SESSION"` on every call that touches your own pane: without it tuios uses the most recently active session, which becomes one of the ticket sessions as soon as you create them, and your pane id is then "not found".
 
 ## Starting
 Your first message is a ticket key, a command, or anything. Load state, reconnect to every ticket whose session is live (`tuios ls --json`), show `status`, then act on the message. There is no timer and no cron job; do not create one.
@@ -34,7 +34,7 @@ Every finished pane queues its own `tick`, and `queue rm` refuses entries you di
 
 ```json
 { "session": "PROJ-1735", "dev_window": "dev", "review_window": "review-2",
-  "question": "plan|decision|ready" }
+  "question": "plan|decision|ready", "space": "work", "base": null }
 ```
 
 and one top-level key, `"asking": [ "PROJ-1735", "PROJ-1757" ]`.
@@ -77,12 +77,12 @@ After any answer, drop that ticket from `asking` and, in the same turn, present 
 
 Per-ticket files live in `~/.claude/work/<TICKET>/` as in `work-orchestrator`. Every prompt to a `dev` or `review` pane ends with: "Write your result to `<file>`. Do not commit or push. Then run `tuios queue -s <session> -w manager -- tick` (your session name filled in) and stop." The dev keeps its context across stages, so later prompts only name what is new.
 
-**Setting up.** Fetch the ticket (`jira_search_issues`, JQL `key = <TICKET>`), write `ticket.md`. Worktree under `~/Code/dump/worktrees/<TICKET>` exactly as `work-orchestrator` does (reuse one that exists). Then a session with a dev pane in it:
+**Setting up.** Fetch the ticket (`jira_search_issues`, JQL `key = <TICKET>`), write `ticket.md`. Worktree under `~/Code/dump/worktrees/<TICKET>` exactly as `work-orchestrator` does (reuse one that exists), except that a ticket with a `base` starts its new branch from that local branch instead of `origin/HEAD`, and its reviews diff against that branch. Then a session with a dev pane in it:
 
 ```sh
 tuios start-agent claude --name dev -s <TICKET> --cwd ~/Code/dump/worktrees/<TICKET> --ready-timeout 120000 --prompt '<validate prompt>' -- --model fable
 tuios set-workspace-name -s <TICKET> 1 "1 <TICKET> dev"
-tuios set-session-space -s <TICKET> work
+tuios set-session-space -s <TICKET> <space>
 ```
 
 A session of that name that already exists is a ticket still open from before: reuse its `dev` pane, and file it under your space the same way (the call is harmless on a session already there). A tracked ticket whose session is gone (killed, or the daemon restarted) gets a fresh `dev` pane the same way, and its next prompt is the one for its current stage with the stage files it needs quoted (`ticket.md`, `validation.md`, `plan.md`), since the new pane has no memory of the old one. `start-agent` returning "is not ready" is a first-run question in that pane; say `<TICKET> dev needs you in its pane` and keep going on the next tick.
@@ -128,7 +128,7 @@ Only on the user saying so, here or in an Inbox reply. `commit` is a commit, nev
 ## Commands from the user
 As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `drop`, `status`, `stop`, `list`, plus `commit`, `push`, `pr` above, `tick`, and:
 
-- Several tickets in one message: `PROJ-1735 PROJ-1740 PROJ-1802 [repo]`, or one per line, with or without commas. Every key matching `[A-Z][A-Z0-9]+-\d+` is a ticket; a trailing non-key word is the repo for all of them, and `TICKET@repo` names a repo for one. Each is added and validated independently, in the order given, so a stale one does not hold up the rest; the one-build-per-repo rule then queues them with `waiting_on: "repo"` in that same order. The first report lists each key and the stage it reached. A key that is already tracked is reported with its stage, not restarted.
+- Several tickets in one message: `PROJ-1735 PROJ-1740 PROJ-1802 [repo]`, or one per line, with or without commas. Every key matching `[A-Z][A-Z0-9]+-\d+` is a ticket; a trailing non-key word is the repo for all of them, and `TICKET@repo` names a repo for one. Options after a key apply to that key only: `space=<name>` files its session under that space instead of `work`, and `base=<branch>` starts its worktree from that local branch (one that must already exist; say so and skip the ticket if not). Each is added and validated independently, in the order given, so a stale one does not hold up the rest; the one-build-per-repo rule then queues them with `waiting_on: "repo"` in that same order. The first report lists each key and the stage it reached. A key that is already tracked is reported with its stage, not restarted.
 
 - `stop`: `tuios queue ls -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID"` and `queue rm` the queued `tick`s it lets you drop (ticks queued by dev or review panes are refused and stay; they get the stopped line below), write state with `"stopped": true`, say `stopped`, and do nothing else in that turn: no tick, no status. Dev and review panes keep running. While stopped, a `tick` that still arrives (a pane waking you) gets one line, `stopped; type a ticket, a command or start to resume`, and nothing else. Any other message clears `stopped` and runs a tick first.
 - `serial <repo>` / `parallel <repo>`: add or remove a repo (a directory name under `~/Code`, or a path) in `serial_repos`. Serial means one ticket of that repo in `BUILDING`/`TESTING`/`FIXING` at a time, for repos whose tests share a port, a database or a docker stack. Reply with the list. Takes effect at the next stage start; nothing running is interrupted.
@@ -139,6 +139,7 @@ As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `dro
 
   ```
   TICKET TICKET ... [repo]           several at once; TICKET@repo picks a repo for one
+  TICKET space=<name> base=<branch>  file under another tuios space; start from a local branch
   show TICKET                        print the plan, verdict or result behind a ticket's open question
   commit [TICKET]                    tuios ship commit on the dev pane (type it, or reply r in the Inbox)
   push [TICKET]                      tuios ship push; confirmed in your Inbox
