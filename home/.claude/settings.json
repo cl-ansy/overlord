@@ -117,6 +117,9 @@
     }
   },
   "showTurnDuration": true,
+  "skillOverrides": {
+    "ship-local": "off"
+  },
   "skipWorkflowUsageWarning": true,
   "spinnerTipsEnabled": false,
   "statusLine": {
