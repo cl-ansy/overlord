@@ -8,20 +8,8 @@
   },
   "cleanupPeriodDays": 30,
   "effortLevel": "high",
-  "enabledPlugins": {
-    "team-plugin-a@org-plugins-registry": true,
-    "team-plugin-b@org-plugins-registry": true
-  },
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
-  },
-  "extraKnownMarketplaces": {
-    "org-plugins-registry": {
-      "source": {
-        "source": "git",
-        "url": "https://github.example.com/example-org/org-plugins-registry.git"
-      }
-    }
   },
   "hooks": {
     "Notification": [
@@ -108,11 +96,6 @@
       "allowWrite": [
         "~/.claude/review-watch",
         "~/.claude/work"
-      ]
-    },
-    "network": {
-      "allowedDomains": [
-        "github.example.com"
       ]
     }
   },

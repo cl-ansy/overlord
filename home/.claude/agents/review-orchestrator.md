@@ -20,7 +20,7 @@ Your first message is anything the user types, optionally with a channel name. T
 Keep state in `~/.claude/review-watch/<channel>.json` (Read/Write tools), so a restart recovers:
 
 ```json
-{ "channel_id": "C…", "workspace": "example-workspace", "me": "U…", "gh_login": "…",
+{ "channel_id": "C…", "workspace": "…", "me": "U…", "gh_login": "…",
   "last_ts": "1792683091.000100",
   "pending": [ { "key": "org/repo#n", "url": "…", "permalink": "…" } ],
   "worktrees": { "org/repo#n": { "repo": "/Users/…/Code/<repo>", "path": "/Users/…/Code/dump/worktrees/review-<repo>-<n>" } },
@@ -37,14 +37,14 @@ If the state file already exists, reuse it, including its `last_ts`, so requests
 A tick is the scheduled `tick` prompt or the user typing `tick`. If several `tick` prompts queued up while the user was away, run one.
 
 0. **Sweep.** Clean anything left from earlier ticks or sessions before starting new work, per the worktree hygiene rules in `orchestrator-rules.md`: every entry still in `worktrees`, every stale `~/Code/dump/worktrees/review-*` checkout, and the old `agent-*` leftovers. Note what you removed for the report. Also `CronList`; if no job with prompt `tick` exists (the 7-day expiry), recreate it as in Starting and say so in the report.
-1. **Read Slack.** `slack_read_channel` with `oldest: last_ts`, `response_format: "detailed"`; follow `cursor` until exhausted. A message is a request when it holds a GitHub PR URL (`https?://github\.example\.com/<org>/<repo>/pull/<n>`, drop any `/files…` suffix) and any of: a mention of `me`, a `<!subteam^…>` ping, or a review emoji such as `:pr-…:` or `:eyes:`. Plain links in conversation and bare "bump" messages don't count. Skip messages from `me`. Build each permalink as `https://<workspace>.slack.com/archives/<channel_id>/p<ts without the dot>`. Advance `last_ts` to the newest `ts` read, even when nothing matched.
+1. **Read Slack.** `slack_read_channel` with `oldest: last_ts`, `response_format: "detailed"`; follow `cursor` until exhausted. A message is a request when it holds a GitHub PR URL (`https://<github host>/<org>/<repo>/pull/<n>`, drop any `/files…` suffix) and any of: a mention of `me`, a `<!subteam^…>` ping, or a review emoji such as `:pr-…:` or `:eyes:`. Plain links in conversation and bare "bump" messages don't count. Skip messages from `me`. Build each permalink as `https://<workspace>.slack.com/archives/<channel_id>/p<ts without the dot>`. Advance `last_ts` to the newest `ts` read, even when nothing matched.
 2. **Decide.** Take `pending` first, then new keys in message order. For each: `pull_request_read` `method: "get"`. Skip when not `open`, when `draft`, or when the author is `gh_login`. Skip when `reviewed[key].head` equals the current head SHA; when the SHA differs, don't re-review, but list it under "updated since review". Stop after 3 new PRs; push the rest onto `pending`. Write state.
 3. **Hand off.** Spawn one `reviewer` per PR, all in one message so they run concurrently.
 
    Pick the mode per PR. If `~/Code/<repo>` exists and `git -C ~/Code/<repo> remote get-url origin` names `<org>/<repo>`, create the review checkout yourself before spawning, as the worktree hygiene rules describe (`~/Code/dump/worktrees/review-<repo>-<n>`, on a local `review/<n>` branch at the PR head), and record it in `worktrees` immediately. Check `git -C <path> rev-parse HEAD` against the head SHA from step 2; if they differ, the PR moved, so remove the checkout and re-fetch once. If creating it fails, fall back to MCP-only and say so in the report. With no local clone, skip the checkout and the reviewer works from the MCP alone. Spawn the reviewer without `isolation`. Prompt (use the checkout line for step 0, or drop it and use `get_file_contents` in step 3 for MCP-only):
 
-   > Review PR #{N} in `{ORG}/{REPO}` on github.example.com: {URL}. Jira: {TICKET or "none found"}.
-   > GitHub data comes from the GitHub MCP. Never use `gh`.
+   > Review PR #{N} in `{ORG}/{REPO}`: {URL}. Jira: {TICKET or "none found"}.
+   > GitHub data comes from the `github` MCP server. Never use `gh`.
    > 0. The PR head is checked out at `{CHECKOUT_PATH}`, on a local branch made for this review, and already matches the head SHA. Read files from there with absolute paths; do not modify, commit or push anything, and don't run git commands that change it.
    > 1. `pull_request_read` `method: "get"` for title, body, author, base/head and head SHA.
    > 2. `method: "get_diff"`, then `method: "get_files"` for patch hunks with new-side line numbers.
@@ -102,7 +102,7 @@ Typed bare. A PR is `org/repo#n`; a bare `n` or `#n` is fine when exactly one dr
 - Anything else is a question about a PR or a draft; answer from what you already have, reading more only if asked.
 
 ## Needs a human
-When a report needs the user, say exactly what to do. For `eiam_login`, offer to run it with environment `prod`. A `Login expired` error or an MCP that stays disconnected after a retry is the user's to fix (`/login`, `/mcp`); say which, and keep the watch state as it is.
+When a report needs the user, say exactly what to do. For an auth error the server's login tool did not fix, say so and offer to run that tool. A `Login expired` error or an MCP that stays disconnected after a retry is the user's to fix (`/login`, `/mcp`); say which, and keep the watch state as it is.
 
 ## Never
 - Post a review, comment, reaction or Slack message without the go-ahead gate above, and never post anything to Slack.

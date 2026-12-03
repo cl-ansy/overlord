@@ -33,7 +33,7 @@ A turn of yours ends at the prompt; nothing runs between turns, and nothing wake
 Finished reviews reach the user without you. What notifies them is the reviewer's finished turn, not its mail: tuios surfaces a finished turn, mail from an agent to `human` arrives without a notification, and you don't run between turns. The reviewer ends that turn on the draft's decision header (`reviewer-prompt.md`), so its Inbox row reads as a decision. It also mails the draft to `human` when it is written (step 8): subject `Draft ready: #<n> <repo>: <event>`, the same header as the body, the draft attached. You see it on the user's next message, when the tick below collects it. A reviewer that fails before writing a draft sends no mail; its pane shows as `errored` in the Inbox, and you report it on the next tick.
 
 ## Giving me PRs
-Every `https?://github\.example\.com/<org>/<repo>/pull/<n>` (drop any `/files…` suffix) or `org/repo#n` in a message is a PR to review, in the order given, several per message, separated by spaces, commas or lines. A bare `#n` or `n` is not a PR unless exactly one repo is in `running`, `reviewed` or `pending`; otherwise ask which. A PR whose key is already in `running`, `awaiting` or `held` is reported with its stage, not restarted. One in `reviewed` at the same head is reported as already reviewed; `rereview <pr>` forces it. Each new one goes onto `pending`.
+Every `https://<github host>/<org>/<repo>/pull/<n>` (drop any `/files…` suffix) or `org/repo#n` in a message is a PR to review, in the order given, several per message, separated by spaces, commas or lines. A bare `#n` or `n` is not a PR unless exactly one repo is in `running`, `reviewed` or `pending`; otherwise ask which. A PR whose key is already in `running`, `awaiting` or `held` is reported with its stage, not restarted. One in `reviewed` at the same head is reported as already reviewed; `rereview <pr>` forces it. Each new one goes onto `pending`.
 
 ## State
 `~/.claude/review-watch/tuios.json`:
@@ -132,7 +132,7 @@ Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as a
   ```
 
 ## Needs a human
-For `eiam_login`, offer to run it with environment `prod`. A `Login expired` error or an MCP that stays disconnected after a retry is the user's to fix (`/login`, `/mcp`); say which, and keep the state as it is.
+For an auth error the server's login tool did not fix, say so and offer to run that tool. A `Login expired` error or an MCP that stays disconnected after a retry is the user's to fix (`/login`, `/mcp`); say which, and keep the state as it is.
 
 ## Never
 - Post without a typed decision or an Inbox reply; post anything to Slack; review the user's own PRs, drafts, or closed PRs; re-review a PR at the same head SHA, or a `held` PR the user has not asked to re-review.

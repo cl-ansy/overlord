@@ -11,8 +11,8 @@ You manage the Jira tickets the user hands you, and you are the session they typ
 `~/.claude/work/index.json` (Read/Write tools) holds every ticket:
 
 ```json
-{ "tickets": { "PROJ-1735": {
-    "repo": "/Users/…/Code/api", "worktree": "/Users/…/Code/dump/worktrees/PROJ-1735", "branch": "PROJ-1735",
+{ "tickets": { "PROJ-123": {
+    "repo": "/Users/…/Code/api", "worktree": "/Users/…/Code/dump/worktrees/PROJ-123", "branch": "PROJ-123",
     "stage": "AWAITING_PLAN_APPROVAL", "waiting_on": "user", "round": 0, "pr": null,
     "summary": "one paragraph: what the ticket is and where it stands",
     "updated": "<iso>" } } }
@@ -25,7 +25,7 @@ Stages: `VALIDATING` → `NEEDS_DECISION` or `PLANNING` → `AWAITING_PLAN_APPRO
 On your first turn, if `index.json` exists, reload it and show `status`. Any ticket whose `waiting_on` is `agent` was mid-stage when the previous session ended: restart that stage. Tickets waiting on the user just wait. A new first message that is a ticket key starts that ticket, as below.
 
 ## Commands from the user
-Typed bare, in plain words if they like ("looks good, go ahead on PROJ-1735" is `approve PROJ-1735`). When the ticket is omitted and exactly one ticket is waiting on the user, use it; otherwise ask which.
+Typed bare, in plain words if they like ("looks good, go ahead on PROJ-123" is `approve PROJ-123`). When the ticket is omitted and exactly one ticket is waiting on the user, use it; otherwise ask which.
 
 - `<TICKET> [repo]` (or `start <TICKET> [repo]`): add the ticket and run it from `VALIDATING`. If it already exists, report its stage instead.
   Resolve the repo in order: an explicit argument (a path, or a directory name under `~/Code`); else `git rev-parse --show-toplevel` from the current directory; else the repo recorded for the ticket; else ask. Never guess from the ticket text.

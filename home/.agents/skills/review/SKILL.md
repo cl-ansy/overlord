@@ -6,12 +6,12 @@ description: Review a pull request by branch name - finds the PR, checks it out 
 Review the pull request for branch: $ARGUMENTS
 
 ### GitHub access
-Use the GitHub MCP (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `gh` fails TLS verification against github.example.com inside the sandbox and needs the sandbox disabled, which stalls unattended runs. Git commands against the local repo (`git remote`, `git diff`, `git checkout`) are fine.
-- If a call returns `Missing user context in authorization header`, call `mcp__github__eiam_login` once (environment `prod`) and retry.
-- Fall back to `gh` only if the MCP is unavailable, and tell the user that is what happened.
+Use the `github` MCP server (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `gh` can fail TLS verification inside the sandbox and need the sandbox disabled, which stalls unattended runs. Git commands against the local repo (`git remote`, `git diff`, `git checkout`) are fine.
+- If a call fails with an auth error and the server offers a login tool, call it once and retry.
+- Fall back to `gh` only if the server isn't connected, and tell the user that is what happened.
 
 ### Step 1: Find the PR (inline)
-- Determine the repo owner and name from `git remote get-url origin` (e.g. `git@github.example.com:acme/api.git` is owner `acme`, repo `api`)
+- Determine the repo owner and name from `git remote get-url origin` (e.g. `git@github.com:acme/api.git` is owner `acme`, repo `api`)
 - Call `mcp__github__list_pull_requests` with `owner`, `repo`, `head: "{OWNER}:$ARGUMENTS"`, `state: "all"` to find the PR associated with the branch. If that returns nothing, retry with `mcp__github__search_pull_requests` using `repo:{OWNER}/{REPO} head:$ARGUMENTS`.
 - If no PR is found, check if the branch exists with `git branch -a --list "*$ARGUMENTS*"` and report back
 - Print the PR number, title, and URL for the user
@@ -31,7 +31,7 @@ Use the Agent tool to spawn the `reviewer` agent, without `isolation`. Subagents
 > Review PR #{NUMBER} on branch `{BRANCH}`.
 >
 > 1. The PR head is checked out, detached, at `{CHECKOUT_PATH}`. Read files from there with absolute paths. Do not modify anything or run git commands that change it.
-> 2. Fetch PR details with `mcp__github__pull_request_read` (`method: "get"`, owner `{OWNER}`, repo `{REPO}`, pullNumber `{NUMBER}`). Use the MCP for all GitHub calls, not the `gh` CLI (it fails TLS against github.example.com in the sandbox).
+> 2. Fetch PR details with `mcp__github__pull_request_read` (`method: "get"`, owner `{OWNER}`, repo `{REPO}`, pullNumber `{NUMBER}`). Use the MCP for all GitHub calls, not the `gh` CLI (it can fail TLS in the sandbox).
 > 3. Look for a Jira ticket ID in the branch name or PR title/description (patterns like `PROJ-123`, `[PROJ-123]`). If found, use the Jira MCP tool to fetch the ticket details (summary, description, acceptance criteria, status). These are the source of truth for what the PR should accomplish.
 > 4. Get the diff with `mcp__github__pull_request_read` (`method: "get_diff"`). Use `method: "get_files"` for the changed-file list.
 > 5. Read each changed file in the checkout for full context, not just the diff. For large PRs, prioritize new files first, then files with the most changes.

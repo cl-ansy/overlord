@@ -9,9 +9,9 @@ Review the pull request for branch: $ARGUMENTS
 You (the lead) drive this entire flow. You create one shared worktree for the review, hand it to every teammate, wait for their findings, then synthesize a single review. Teammates are read-only specialists. Do not let any teammate mutate the worktree, commit, or push.
 
 ### GitHub access
-Use the GitHub MCP (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `gh` fails TLS verification against github.example.com inside the sandbox and needs the sandbox disabled, which stalls unattended runs. Local git commands are fine.
-- If a call returns `Missing user context in authorization header`, call `mcp__github__eiam_login` once (environment `prod`) and retry.
-- Fall back to `gh` only if the MCP is unavailable, and tell the user that is what happened.
+Use the `github` MCP server (`mcp__github__*`) for every GitHub call, not the `gh` CLI. `gh` can fail TLS verification inside the sandbox and need the sandbox disabled, which stalls unattended runs. Local git commands are fine.
+- If a call fails with an auth error and the server offers a login tool, call it once and retry.
+- Fall back to `gh` only if the server isn't connected, and tell the user that is what happened.
 
 ### Step 1: Find the PR (inline)
 - Determine the repo host, owner, and name from `git remote get-url origin`.

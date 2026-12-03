@@ -16,7 +16,7 @@ Run through this checklist in order - stop and report if anything fails:
 6. **Present review findings** - show the reviewer's findings to the user. If there are critical issues, stop and let the user decide whether to fix them or proceed.
 7. **Stage changes** - add relevant files (never `git add .` blindly)
 8. **Write commit message** - imperative mood, explain the WHY, not the what
-9. **Create PR** - call `mcp__github__create_pull_request` with `owner`, `repo` (parse both from `git remote get-url origin`), `title` (short), `head` (the current branch), `base` (from step 1), and `body`. Body includes: what changed, why, how to test, and reviewer findings summary. Use the GitHub MCP, not the `gh` CLI, which fails TLS against github.example.com in the sandbox. If a call returns `Missing user context in authorization header`, call `mcp__github__eiam_login` once (environment `prod`) and retry. The branch must already be pushed; if it isn't, tell the user instead of pushing (never push unasked).
+9. **Create PR** - call `mcp__github__create_pull_request` with `owner`, `repo` (parse both from `git remote get-url origin`), `title` (short), `head` (the current branch), `base` (from step 1), and `body`. Body includes: what changed, why, how to test, and reviewer findings summary. Use the `github` MCP server, not the `gh` CLI, which can fail TLS in the sandbox. If a call fails with an auth error and the server offers a login tool, call it once and retry. The branch must already be pushed; if it isn't, tell the user instead of pushing (never push unasked).
 
 Do not skip steps. Do not commit or push without running checks first.
 If the project has a CI pipeline, note what checks will run.
