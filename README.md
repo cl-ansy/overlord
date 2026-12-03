@@ -15,6 +15,7 @@ overlord/
     ├── .agents/               # Agent-neutral config
     │   ├── AGENTS-typescript.md   # Language template for project AGENTS.md files
     │   └── skills/            # Workflows and slash commands (open SKILL.md spec)
+    │       └── org/        # Work-only skills, a Claude Code plugin (off by default)
     └── .claude/               # Claude Code only
         ├── CLAUDE.md          # @../AGENTS.md
         ├── settings.json      # Permissions, hooks, model, sandbox
@@ -42,6 +43,7 @@ Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is saf
 
 - Edit `home/AGENTS.md` for global coding standards and workflow rules
 - Add directories with `SKILL.md` to `home/.agents/skills/` for workflows and slash commands
+- Add work-only skills to `home/.agents/skills/org/skills/` (see [Work-only skills](#work-only-skills))
 - Add `.md` files to `home/.claude/agents/` for Claude subagents
 - Use `$ARGUMENTS` in a command or skill file to capture what's typed after the name
 
@@ -118,6 +120,17 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 **tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same reviews and ticket work with every worker in a visible [tuios](https://tuios.dev) pane and decisions in its Inbox, instead of background subagents and chat go-aheads. The watch and the ticket manager are agents started inside a pane (`claude --agent tuios-review-orchestrator`, `claude --agent tuios-work-orchestrator`); the skills of the same name print how. They share `tuios-review/references/` for the reviewer prompt and the draft and posting rules. tuios itself is configured from the dotfiles repo (`~/.config/tuios`); the sandbox needs the daemon socket allowed (`sandbox.network.allowUnixSockets`), which is machine-local. See `docs/tuios-orchestration.md`.
 
 Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
+
+### Work-only skills
+
+Skills that only make sense at work (the Brag pipeline, `promote`, `resume-match`, `kb`) live in `home/.agents/skills/org/`, which is a Claude Code [skills-dir plugin](https://code.claude.com/docs/en/plugins/loading): a folder with `.claude-plugin/plugin.json` and its skills under `skills/<name>/SKILL.md`. Everything else in `home/.agents/skills/` stays plain SKILL.md that any agent can read.
+
+- **Off by default.** `plugin.json` sets `defaultEnabled: false`, so a machine loads none of it unless asked.
+- **On per machine.** Add `"enabledPlugins": {"org@skills-dir": true}` to the gitignored `local/settings.overlay.json`; the settings merge in `links.local.sh` puts it into `~/.claude/settings.json`.
+- **Namespaced.** Its skills are invoked as `/org:brag`, `/org:brag-log`, and so on.
+- **Claude-only on purpose.** Agents that scan `~/.agents/skills` one level deep don't see `org/`, so work skills never load outside Claude Code.
+
+To add a work-only skill, put it in `home/.agents/skills/org/skills/<name>/`. Edits load at the next session start or with `/reload-plugins`.
 
 ## Per-Project Overrides
 
