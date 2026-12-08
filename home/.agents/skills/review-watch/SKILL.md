@@ -11,7 +11,7 @@ Don't start, schedule or contact anything. Print this and stop:
 
 ```
 claude --agent review-orchestrator run in a dedicated window; type a channel name or anything to start
-                                   (default channel: team-reviews)
+                                   (default channel: the work context's review channel)
 
 Commands, typed bare in that window: status, show, post, skip, rereview, tick, stop, list.
 Drafts land in ~/.claude/review-watch/drafts/. State is in ~/.claude/review-watch/<channel>.json,

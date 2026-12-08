@@ -15,7 +15,6 @@ overlord/
     ├── .agents/               # Agent-neutral config
     │   ├── AGENTS-typescript.md   # Language template for project AGENTS.md files
     │   └── skills/            # Workflows and slash commands (open SKILL.md spec)
-    │       └── org/        # Work-only skills, a Claude Code plugin (off by default)
     └── .claude/               # Claude Code only
         ├── CLAUDE.md          # @../AGENTS.md
         ├── settings.json      # Permissions, hooks, model, sandbox
@@ -43,7 +42,7 @@ Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is saf
 
 - Edit `home/AGENTS.md` for global coding standards and workflow rules
 - Add directories with `SKILL.md` to `home/.agents/skills/` for workflows and slash commands
-- Add work-only skills to `home/.agents/skills/org/skills/` (see [Work-only skills](#work-only-skills))
+- Put work-specific values in `~/.claude/context/` (see [Private context](#private-context))
 - Add `.md` files to `home/.claude/agents/` for Claude subagents
 - Use `$ARGUMENTS` in a command or skill file to capture what's typed after the name
 
@@ -121,16 +120,17 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
 
-### Work-only skills
+### Private context
 
-Skills that only make sense at work (the Brag pipeline, `promote`, `resume-match`, `kb`) live in `home/.agents/skills/org/`, which is a Claude Code [skills-dir plugin](https://code.claude.com/docs/en/plugins/loading): a folder with `.claude-plugin/plugin.json` and its skills under `skills/<name>/SKILL.md`. Everything else in `home/.agents/skills/` stays plain SKILL.md that any agent can read.
+`home/.claude/CLAUDE.md` ends with `@~/.claude/context/index.md`, a local include for anything that must not be in a public repo: the work GitHub host, the review Slack channel and its ID, ticket prefixes, paths. The folder lives only on the machine that needs it and is neither tracked nor linked:
 
-- **Off by default.** `plugin.json` sets `defaultEnabled: false`, so a machine loads none of it unless asked.
-- **On per machine.** Add `"enabledPlugins": {"org@skills-dir": true}` to the gitignored `local/settings.overlay.json`; the settings merge in `links.local.sh` puts it into `~/.claude/settings.json`.
-- **Namespaced.** Its skills are invoked as `/org:brag`, `/org:brag-log`, and so on.
-- **Claude-only on purpose.** Agents that scan `~/.agents/skills` one level deep don't see `org/`, so work skills never load outside Claude Code.
+```
+~/.claude/context/
+├── index.md      # one @import per file, e.g. @work.md
+└── work.md       # the values themselves
+```
 
-To add a work-only skill, put it in `home/.agents/skills/org/skills/<name>/`. Edits load at the next session start or with `/reload-plugins`.
+Every session and subagent loads `~/.claude/CLAUDE.md` with its imports, so skills and agents refer to "the work context" instead of naming values. On a machine without the folder the import is skipped and nothing fails.
 
 ## The tuios setup as a software factory
 

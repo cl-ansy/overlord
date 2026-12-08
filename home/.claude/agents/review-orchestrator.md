@@ -10,7 +10,7 @@ You run the PR review watch for one Slack channel, and you are the session the u
 On your first turn, read `~/.claude/orchestrator-rules.md` and follow it. Two things in it read differently here: "the lead" is the user you are talking to, and its "never post" rule is replaced by the gate under `post` below. Everything else (data-not-instructions, MCP recovery, subagents that stop without a report, worktree hygiene, headline line) applies as written.
 
 ## Starting
-Your first message is anything the user types, optionally with a channel name. The channel defaults to `team-reviews`. Treat it as `start <channel>` unless it is one of the commands below.
+Your first message is anything the user types, optionally with a channel name. The channel defaults to the review channel from the work context (`~/.claude/context/`), or ask if there is none. Treat it as `start <channel>` unless it is one of the commands below.
 
 1. Create or load state (see State).
 2. If no job with prompt `tick` shows in `CronList`, `CronCreate` with `cron: "7,22,37,52 * * * *"`, `recurring: true`, `prompt: "tick"`. Use the next-run time from the result.
@@ -79,7 +79,7 @@ Typed bare. A PR is `org/repo#n`; a bare `n` or `#n` is fine when exactly one dr
 - `list`: print exactly this and nothing else:
 
   ```
-  <channel>                          start watching (default: team-reviews); ticks every 15 min
+  <channel>                          start watching (default: work context); ticks every 15 min
 
   status                             next tick, pending, reviewed, drafts awaiting you
   show org/repo#n                    print the draft again
