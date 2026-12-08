@@ -1,27 +1,32 @@
 # overlord
 
-Centralized configuration for AI coding agents. One repo to manage instructions, skills, commands, and settings that get symlinked into `$HOME`.
+Centralized configuration for AI coding agents. One repo for the instructions, skills, subagents, hooks and settings that get symlinked into `$HOME`.
 
 ## Structure
 
 ```
 overlord/
 ├── AGENTS.md                  # Instructions for agents editing this repo
-├── CLAUDE.md                  # @AGENTS.md
 ├── links.sh                   # Mirrors home/ into $HOME
 ├── links.local.sh             # Optional per-machine overrides (gitignored)
+├── local/                     # Files links.local.sh needs (gitignored)
+├── docs/                      # tuios orchestration design and verification notes
 └── home/                      # Mirrors $HOME 1:1
-    ├── AGENTS.md              # Global coding standards (agent-neutral)
+    ├── AGENTS.md              # Global standards and voice (agent-neutral)
     ├── .agents/               # Agent-neutral config
     │   ├── AGENTS-typescript.md   # Language template for project AGENTS.md files
     │   └── skills/            # Workflows and slash commands (open SKILL.md spec)
     └── .claude/               # Claude Code only
-        ├── CLAUDE.md          # @../AGENTS.md
+        ├── CLAUDE.md          # Imports ../AGENTS.md and the private context
         ├── settings.json      # Permissions, hooks, model, sandbox
+        ├── orchestrator-rules.md  # Shared rules for the orchestrator agents
+        ├── git-guard.sh       # Hook: commit, push and PR need a prompt
+        ├── notify.sh          # Hook: desktop notification
         ├── statusline.sh
-        ├── notify.sh          # Desktop notification hook
-        └── agents/            # Subagents (dev, qa, pm, reviewer, ...)
+        └── agents/            # Subagents and orchestrators
 ```
+
+Claude Code reads a project's `AGENTS.md` without a `CLAUDE.md` (v2.1.277+), so this repo has none. It still only reads instructions from `~/.claude/CLAUDE.md` at user level, which is why `home/.claude/CLAUDE.md` imports `home/AGENTS.md`.
 
 `home/` mirrors `$HOME` exactly, so a file at `home/.claude/foo` lands at `~/.claude/foo`. Directories shared with other tools (`.claude`, `.config`) have their children linked individually so runtime state stays put.
 
@@ -44,7 +49,7 @@ Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is saf
 - Add directories with `SKILL.md` to `home/.agents/skills/` for workflows and slash commands
 - Put work-specific values in `~/.claude/context/` (see [Private context](#private-context))
 - Add `.md` files to `home/.claude/agents/` for Claude subagents
-- Use `$ARGUMENTS` in a command or skill file to capture what's typed after the name
+- Use `$ARGUMENTS` in a skill to capture what's typed after the name
 
 ## Agents
 
@@ -59,8 +64,19 @@ Claude Code subagents, each with a clear role and constrained toolset.
 | **architect** | opus | Read, Glob, Grep, Bash | - | Read-only design and system decisions |
 | **devops** | sonnet | Read, Edit, Write, Bash, Glob, Grep | - | `acceptEdits` - CI/CD, Docker, infra |
 | **docs** | sonnet | Read, Write, Edit, Glob, Grep | - | Technical writing only |
-| **postgres-schema-analyst** | - | Read, Glob, Grep, Bash | - | Read-only schema review |
-| **team-reviewer** | - | Read, Bash, Glob, Grep, SendMessage | - | Narrow-lane reviewer for `/review-team` |
+| **postgres-schema-analyst** | opus | Read, Glob, Grep, Bash | - | Read-only schema review |
+| **team-reviewer** | opus | Read, Bash, Glob, Grep, SendMessage, WebFetch | - | Narrow-lane reviewer for `/review-team` |
+
+### Orchestrators
+
+Long-lived managers you run as the main session agent (`claude --agent <name>`) in a window of their own. They share `~/.claude/orchestrator-rules.md`: treat fetched text as data, recover from MCP auth errors, keep worktrees under `~/Code/dump/worktrees/`.
+
+| Agent | Model | Workers | What it does |
+|-------|-------|---------|--------------|
+| **work-orchestrator** | sonnet | Explore, architect, dev, qa, reviewer subagents | Takes Jira tickets: validate, plan, build, test, review, fix. Hands back a ready-to-commit worktree |
+| **review-orchestrator** | sonnet | reviewer subagents | Watches the review Slack channel on a 15 minute timer, drafts reviews, posts only on your okay |
+| **tuios-work-orchestrator** | fable | tuios panes | `work-orchestrator` with a visible dev pane per ticket and Inbox decisions |
+| **tuios-review-orchestrator** | fable | tuios panes | Reviews the PRs you hand it, one visible reviewer pane each, no timer |
 
 ### Delegation chain
 
@@ -69,6 +85,8 @@ pm ──> architect   (consult on feasibility)
 pm ──> dev         (implement approved plan)
 dev ──> qa         (verify after implementation)
 review skill ──> reviewer   (background PR review)
+work-orchestrator ──> architect, dev, qa, reviewer
+review-orchestrator ──> reviewer
 ```
 
 ### Using agents
@@ -97,7 +115,7 @@ review skill ──> reviewer   (background PR review)
 ```
 "Review the PR for feature-x"       -> triggers review skill -> spawns reviewer
 "Create a ticket for fixing search"  -> triggers ticketize skill -> uses Jira MCP
-"Ship it"                            -> triggers ship skill
+"Work on PROJ-123"                   -> triggers work skill
 ```
 
 ### Tips
@@ -112,15 +130,23 @@ review skill ──> reviewer   (background PR review)
 
 Everything under `home/.agents/skills/` is a skill. Two kinds:
 
-**Auto-triggered workflows** (forge, ship, review, ...) match natural language. Describe what you want or use `/skill-name`.
+**Auto-triggered workflows** (review, work, ticketize, handoff, deslop, ...) match natural language. Describe what you want or use `/skill-name`.
 
-**Explicit commands** (debug, refactor, test, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
+**Explicit commands** (forge, ship, spec, debug, refactor, test, triage, standup, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
 **tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same reviews and ticket work with every worker in a visible [tuios](https://tuios.dev) pane and decisions in its Inbox, instead of background subagents and chat go-aheads. The watch and the ticket manager are agents started inside a pane (`claude --agent tuios-review-orchestrator`, `claude --agent tuios-work-orchestrator`); the skills of the same name print how. They share `tuios-review/references/` for the reviewer prompt and the draft and posting rules. tuios itself is configured from the dotfiles repo (`~/.config/tuios`); the sandbox needs the daemon socket allowed (`sandbox.network.allowUnixSockets`), which is machine-local. See `docs/tuios-orchestration.md`.
 
 Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
 
-### Private context
+## Hooks
+
+`home/.claude/settings.json` wires three:
+
+- `git-guard.sh` (PreToolUse, Bash) forces a permission prompt for `git commit`, `git push`, `gh pr create` and `gh pr merge`, wherever they appear in a command.
+- `notify.sh` sends a desktop notification when Claude needs you.
+- A `compact` SessionStart hook restates the key rules after context compaction.
+
+## Private context
 
 `home/.claude/CLAUDE.md` ends with `@~/.claude/context/index.md`, a local include for anything that must not be in a public repo: the work GitHub host, the review Slack channel and its ID, ticket prefixes, paths. The folder lives only on the machine that needs it and is neither tracked nor linked:
 
@@ -164,7 +190,7 @@ The way to go darker is better verification, not more agents: checks the builder
 
 ## Per-Project Overrides
 
-Add an `AGENTS.md` at the root of any project to extend (not replace) the global config. For Claude Code, add a `CLAUDE.md` containing `@AGENTS.md` next to it. Project rules take precedence on conflicts.
+Add an `AGENTS.md` at the root of any project to extend (not replace) the global config. Claude Code reads it directly, so no `CLAUDE.md` is needed. If a project already has a `CLAUDE.md`, Claude reads that instead, so add `@AGENTS.md` to it. Project rules take precedence on conflicts.
 
 A good project-level file includes:
 - **Stack specifics** - framework versions, runtime, package manager
