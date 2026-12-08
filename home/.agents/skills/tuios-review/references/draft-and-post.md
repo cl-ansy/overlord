@@ -19,7 +19,7 @@ Shared by `tuios-review`, `tuios-review-watch`, and the Claude-native `review` s
 
 ## Summary
 - What: <one sentence on what the PR does, from its title and body>
-- Blocker: <the single most important finding in one sentence, or "none">
+- Blocker: <the most important blocker in one sentence, or "none">
 - Confidence: <what the reviewer ran (tests, the code) or only traced, and what it did not check>
 
 ## Event: APPROVE | COMMENT | REQUEST_CHANGES
@@ -31,29 +31,48 @@ Why: <one sentence>
 ## Inline comments
 
 ### 1. <path>:<new-side line>
-<one short paragraph>
+<one short paragraph; a finding that is not a blocker starts with "Non-blocking:">
 
 ### 2. <path>:<line>
 ...
 ```
 
 Rules:
-- Blockers only. Suggestions stay in the report file.
+- Blockers, plus non-blocking findings worth the author's time, each starting with `Non-blocking:`. No nits; the rest stays in the report file.
 - Each inline comment anchors on a line inside the PR diff (new side, from `get_files` hunks). If the real defect is outside the diff, anchor on the nearest changed line that triggers it and name the real line in the text.
-- Findings with no line (PR body claims, missing tests) go in the body only when the person asks; otherwise they stay in the report.
-- `## Event` is the reviewer's recommendation, with a required `Why:` sentence. `APPROVE` when it found no blockers and its Confidence line covers what matters for the change. `COMMENT` when it has questions or suggestions but would not hold the merge. `REQUEST_CHANGES` when there is a blocker. The person can always override.
+- Non-blocking findings with no line (PR body claims, missing tests) go in the body only when the person asks; otherwise they stay in the report. A blocker with no line of its own anchors on the changed line nearest to it, since every blocker is an inline comment.
+- `## Event` is the reviewer's recommendation, with a required `Why:` sentence. The person is the deciding reviewer, so the reviewer recommends a verdict; `COMMENT` is not its middle option. A blocker is any of:
+  - a defect that produces a wrong result, breaks a caller or loses data;
+  - a ticket acceptance criterion with no code or test;
+  - a production risk with no way to turn it off;
+  - a question whose answer could change the verdict, worded as something to answer before merge (the one exception to the no-gating rule under Voice).
+
+  `REQUEST_CHANGES`: at least one blocker. Every blocker is an inline comment.
+
+  `APPROVE`: no blockers, and the Confidence line covers what matters for the change. An approve may carry inline comments for findings that are not blockers, each starting with `Non-blocking:` so the author knows the PR can merge without acting on it.
+
+  `COMMENT`: only when the reviewer cannot reach a verdict, and `Why:` says which case applies:
+  - the person is not a requested reviewer (their GitHub login is not among the PR's requested reviewers), or the PR is someone else's to decide;
+  - the reviewer could not check what matters (tests would not run, the diff was too large for its budget, a dependency was unreachable). It names the gap and does not turn it into a weak approve.
+
+  "No blockers, some suggestions" is an `APPROVE` with non-blocking comments, never a `COMMENT`. When the Summary's Blocker line is `none`, the event is `APPROVE`, or `COMMENT` for the two cases above. The person can always override, `comment` included.
 - `## Summary` is the reviewer's, written from what it read. Whoever presents the draft reads it; it never invents one. A draft without the section is presented with `no summary in this draft` in its place.
 
 ## Voice
 
-Written as the person's own read, to a teammate, open to being wrong:
-- Warm and direct. "I'm a bit confused about...", "My worry is...", "What do you think about...". Say what's wrong, the failure scenario, and a suggested fix.
-- Don't gate or instruct the author. Avoid "before this merges", "I'd like answered", "needs to", "must", "please fix", "can you check". Ask a question you want answered, or offer a fix as an option ("might", "could", "would it make sense to...").
-- Say what you didn't check, and that you may be wrong, whenever that is true ("I traced this but didn't run it").
+A review is posted under the person's name, so read the "Voice" section of `~/AGENTS.md` and follow it, its "Writing as me" rules and "do not write" list included, along with its Formatting rules (no em dashes). For review comments, also:
+- Each comment says what's wrong, the failure scenario, and the fix you'd make.
+- Don't gate or instruct the author. Avoid "before this merges", "I'd like answered", "needs to", "must", "please fix", "can you check".
 - Suggest tests; don't require them.
-- No em dashes anywhere. Hyphens or a new sentence instead.
 - No LLM attribution, signature, or "Generated with" line anywhere in the review.
 - One short paragraph per comment.
+
+Two real comments, before and after. They calibrate the tone; they are not openers to copy.
+
+- Before: "I'm a bit confused about why the v4 DaisyUI names skip the DaisyUI check the short names get. ... Would it make sense to count the v4 names only when --color-base-100 and --color-base-content are both declared?"
+  After: "The v4 DaisyUI names skip the DaisyUI check the short names get, so --color-neutral scores as neutral-dark on any page. With --color-neutral: #f5f5f4 beside a --text: #111111 used for body text, the light gray led 19 to 18. I'd count the v4 names only when --color-base-100 and --color-base-content are both declared, the way --b1 and --bc gate the short ones."
+- Before: "My worry is what this does to the logo asset if it merges ahead of #268. ... I may be missing a reason the two have to be split this way."
+  After: "Merged ahead of #268, this changes the uploaded logo asset. ... Is there a reason the two have to be split this way?"
 
 ## Presenting a draft
 
@@ -69,7 +88,7 @@ Confidence: <Summary's Confidence line>
 Base: <base branch>[, stacked on <org/repo#m or branch>]
 ```
 
-PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. The `>>` line is the verdict, first so it reads at a glance: the event, Why and comment count come from the draft's `## Event` and `## Inline comments`. "Verdict" is the word for it in headers and tables; `## Event` in the draft file keeps GitHub's name for the field it is posted as. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
+PR is the draft's `- PR:` line, bare so the terminal makes it clickable. What, Blocker and Confidence come from the draft's `## Summary`, or read `no summary in this draft`. The `>>` line is the verdict, first so it reads at a glance: the event, Why and comment count come from the draft's `## Event` and `## Inline comments`. The count is every inline comment, blockers and `Non-blocking:` ones alike, so an APPROVE can show a count above zero. "Verdict" is the word for it in headers and tables; `## Event` in the draft file keeps GitHub's name for the field it is posted as. Base comes from the PR itself; when it is not the repo's default branch, add `stacked on <the open PR whose head it is, or the branch>`.
 
 The question is always `<org/repo#n>: post (<verdict>), approve, request-changes, comment, skip, or rereview?`. `post` means the draft's verdict; `approve`, `request-changes` and `comment` override it. `rereview` is always accepted.
 

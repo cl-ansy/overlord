@@ -133,7 +133,7 @@ without asking. Constraints:
   `gh` is fine when tuios runs it.
 - Never post a review, comment, push or open a PR without my explicit answer to an ask-human or a
   message from me. The posting flow is review SKILL.md Step 5.
-- Keep my review voice: warm, direct, framed as my own read, no demands, no em dashes anywhere,
+- Keep my review voice: warm, direct, findings stated as findings, no demands, no em dashes anywhere,
   no LLM attribution in anything posted.
 - Overlord: no unit tests; verify scripts by running them (dry runs are fine). Don't commit or push;
   give me a commit message when a phase is done.

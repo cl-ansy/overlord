@@ -56,18 +56,14 @@ Draft a review of the findings worth raising on the PR itself, show it to the us
 Present the draft as:
 - A short review body (one or two sentences, no findings in it)
 - One inline comment per finding, each labeled with the `file:line` it will anchor to
-- The event type (COMMENT, REQUEST_CHANGES or APPROVE) and a recommendation. Ask which one if the user hasn't said.
+- The event type (APPROVE, REQUEST_CHANGES or COMMENT) and a recommendation, chosen by the `## Event` rule in `~/.agents/skills/tuios-review/references/draft-and-post.md`. Ask which one if the user hasn't said.
 
 Placement:
 - Inline comments only anchor on lines inside the PR diff. Check the patch hunks (`mcp__github__pull_request_read` with `method: "get_files"`) and use the new-side line numbers. If the defect lives on a line outside the diff, anchor to the nearest changed line that triggers it and name the real line in the comment text.
 - Findings with no line (PR body claims, missing tests) go in the review body only if the user wants them there; otherwise leave them for the hand-off prompt.
-- Default to blockers only. Add suggestions only if the user asks.
+- Default to blockers, plus non-blocking findings worth the author's time, each starting with `Non-blocking:`. No nits.
 
-Wording, in the user's voice (see global Voice rules):
-- Warm and direct, framed as my own read ("I'm a bit confused about...", "My worry is...", "What do you think about..."). Say what's wrong, the failure scenario, and a suggested fix, and say plainly when something is unverified.
-- No demands or verdicts ("things I'd want fixed", "must", "needs to"). Ask or suggest instead.
-- No em dashes. No LLM attribution, signature or "Generated with" lines anywhere in the review.
-- Concise: a short paragraph per comment.
+Wording: follow "## Voice" in `~/.agents/skills/tuios-review/references/draft-and-post.md`.
 
 Posting (after approval):
 - Build one review from the approved draft with `mcp__github__pull_request_review_write`, so the inline comments ride on the same review as the body instead of landing as a body-only review:
