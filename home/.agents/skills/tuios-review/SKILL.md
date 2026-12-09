@@ -37,7 +37,7 @@ If the checkout already exists, a review of this PR is open or was left behind: 
 Give the reviewer a session of its own, filed under the `review` space so it sits with the other reviews in the sidebar:
 
 ```sh
-tuios start-agent claude --name reviewer -s review-<repo>-<n> --cwd "$CHECKOUT" --prompt '<reviewer prompt>' -- --model fable
+tuios start-agent claude --name reviewer -s review-<repo>-<n> --cwd "$CHECKOUT" --grants read,write --prompt '<reviewer prompt>' -- --model fable
 tuios set-session-space -s review-<repo>-<n> review
 tuios set-session-name -s review-<repo>-<n> '<repo>#<n>'
 tuios wait-for agent-state -s review-<repo>-<n> -w reviewer --until done,idle,errored,needs_input --timeout 1200000
