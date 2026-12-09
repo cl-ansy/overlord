@@ -1,6 +1,8 @@
 "use strict";
 
 const WORKFLOW_ID = (location.pathname.match(/^\/w\/([^/]+)\/$/) || [])[1];
+const POLL_MS = 3000;
+let shownVersion = null;
 
 async function api(path) {
   const response = await fetch(path, { cache: "no-store" });
@@ -41,7 +43,7 @@ async function sendCommand(action, confirmText) {
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || response.statusText);
     await load();
-    stamp.textContent = `Queued "${body.text}" (${body.queued}). Reload the page to see whether it was taken.`;
+    stamp.textContent = `Queued "${body.text}" (${body.queued}). This page updates when the orchestrator acts on it.`;
   } catch (error) {
     await load();
     stamp.textContent = "Not sent: " + error.message;
@@ -73,27 +75,37 @@ function counts(items) {
     [el("b", { text: String(item.value) }), el("span", { text: item.label })]));
 }
 
-function section(spec) {
+// A section's title without its count, so it stays open across redraws when the count changes.
+function sectionName(title) {
+  return title.replace(/ \(\d+\)$/, "");
+}
+
+function section(spec, open) {
   const table = el("div", { class: "tablewrap" }, el("table", {}, [
     el("thead", {}, el("tr", {}, spec.columns.map((name) => el("th", { text: name })))),
     el("tbody", {}, spec.rows.map((row) => el("tr", {},
       row.cells.map((value) => el("td", { class: typeof value === "string" ? "wrap" : "" }, cell(value)))))),
   ]));
-  if (spec.collapsed) return el("details", {}, [el("summary", { text: spec.title }), table]);
+  if (spec.collapsed) {
+    const details = el("details", { "data-name": sectionName(spec.title) }, [el("summary", { text: spec.title }), table]);
+    details.open = open.has(sectionName(spec.title));
+    return details;
+  }
   return el("section", {}, [el("h2", { text: spec.title }), table]);
 }
 
 function renderWorkflow(data) {
   document.title = data.title;
   document.getElementById("title").textContent = data.title;
-  const notes = (data.stale ? ["Showing the last good read: " + data.stale] : []).concat(data.notes);
+  shownVersion = data.version;
   document.getElementById("home").hidden = false;
   document.getElementById("stamp").textContent = data.stamp;
   const target = data.target ? `→ orchestrator, tuios session ${data.target}` : "orchestrator not started";
   document.getElementById("actions").replaceChildren(el("span", { class: "sub", text: target }), ...(data.actions || []).map(cell));
-  document.getElementById("notes").replaceChildren(...notes.map((text) => el("div", { class: "err", text })));
+  document.getElementById("notes").replaceChildren(...data.notes.map((text) => el("div", { class: "err", text })));
   document.getElementById("counts").replaceChildren(...counts(data.counts));
-  document.getElementById("main").replaceChildren(...data.sections.map(section));
+  const open = new Set([...document.querySelectorAll("main details[open]")].map((node) => node.dataset.name));
+  document.getElementById("main").replaceChildren(...data.sections.map((spec) => section(spec, open)));
   if (!data.target) for (const button of document.querySelectorAll("#actions button, main button")) button.disabled = true;
 }
 
@@ -116,5 +128,17 @@ async function load() {
   }
 }
 
+// Redraw when the store changes: after a tick, or once a command sent from here is acted on.
+async function poll() {
+  if (document.hidden || shownVersion === null) return;
+  try {
+    const { version } = await api(`/api/w/${WORKFLOW_ID}/version`);
+    if (version !== shownVersion) await load();
+  } catch (error) {
+    document.getElementById("stamp").textContent = "Could not check for changes: " + error.message;
+  }
+}
+
 document.getElementById("viewer-close").addEventListener("click", () => document.getElementById("viewer").close());
 load();
+if (WORKFLOW_ID) setInterval(poll, POLL_MS);

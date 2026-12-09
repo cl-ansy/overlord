@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import sys
-import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Optional
@@ -69,22 +69,12 @@ def safe_file_path(root_dir: str, name: str) -> Optional[str]:
     return path
 
 
-class StateReader:
-    """Reads a workflow's state, falling back to the last good read when the writer is mid-write."""
-
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.last: dict = {}
-
-    def read(self, workflow) -> tuple[Optional[dict], Optional[str]]:
-        try:
-            state = workflow.load()
-        except (OSError, ValueError) as error:
-            with self.lock:
-                return self.last.get(workflow.id), f"cannot read state: {error}"
-        with self.lock:
-            self.last[workflow.id] = state
-        return state, None
+def read_state(workflow) -> tuple[Optional[dict], Optional[str]]:
+    """A workflow's state, or None and why it could not be read."""
+    try:
+        return workflow.load(), None
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return None, f"cannot read state: {error}"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -136,21 +126,26 @@ class Handler(BaseHTTPRequestHandler):
     def serve_overview(self):
         cards = []
         for workflow in self.server.workflows.values():
-            state, error = self.server.reader.read(workflow)
+            state, error = read_state(workflow)
             cards.append({"id": workflow.id, "title": workflow.title, "error": error,
                           "counts": workflow.summary(state) if state is not None else []})
         self.send_json(HTTPStatus.OK, {"generated": iso_now(), "workflows": cards})
 
     def serve_workflow(self, workflow, rest: list):
         if rest == ["state"]:
-            state, error = self.server.reader.read(workflow)
+            state, error = read_state(workflow)
             if state is None:
                 self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": error})
                 return
             view = workflow.view(state)
             view["sections"].append(self.sent_section(workflow, state))
-            self.send_json(HTTPStatus.OK, {"title": workflow.title, "stale": error,
+            self.send_json(HTTPStatus.OK, {"title": workflow.title, "version": workflow.version(),
                                            "target": commands.pane_session(workflow.pane(state)), **view})
+        elif rest == ["version"]:
+            try:
+                self.send_json(HTTPStatus.OK, {"version": workflow.version()})
+            except (OSError, sqlite3.Error) as error:
+                self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": f"cannot read state: {error}"})
         elif len(rest) == 3 and rest[0] == "files" and rest[1] in workflow.files:
             path = safe_file_path(workflow.files[rest[1]], rest[2])
             if path is None:
@@ -167,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
         return {"title": f"Command history ({len(sent)})", "collapsed": True, "columns": ["at", "command", "status"], "rows": [{"cells": [
             {"text": entry["at"][11:19], "style": "muted"},
             {"text": entry["text"], "style": "code"},
-            commands.status(entry, states),
+            commands.status(entry, states, workflow.outcome(entry["key"], entry["at"]) if entry.get("key") else None),
         ]} for entry in sent]}
 
     def do_POST(self):  # noqa: N802 - name fixed by the base class
@@ -190,12 +185,13 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": "expected a small JSON body"})
             return
-        state, error = self.server.reader.read(workflow)
+        state, error = read_state(workflow)
         if state is None:
             self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": error})
             return
         pane = workflow.pane(state)
-        entry = {"at": iso_now(), "workflow": workflow.id, "text": None, "pane": pane}
+        entry = {"at": iso_now(), "workflow": workflow.id, "text": None, "pane": pane,
+                 "key": body.get("key") if isinstance(body, dict) else None}
         try:
             entry["text"] = commands.prompt_text(workflow, state, body)
             entry["queue_id"] = commands.send(pane, entry["text"])
@@ -220,7 +216,6 @@ def main():
     port = int(setting("PORT", str(DEFAULT_PORT)))
     server = ThreadingHTTPServer((HOST, port), Handler)
     server.workflows = {review.id: review}
-    server.reader = StateReader()
     server.log = commands.CommandLog(setting("DASHBOARD_LOG", os.path.join(STATE_DIR, "dashboard", "commands.jsonl")))
     print(f"dashboard: http://{HOST}:{port}/", flush=True)
     try:

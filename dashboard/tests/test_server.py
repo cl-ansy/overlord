@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -39,27 +40,23 @@ class LoadEnvTest(unittest.TestCase):
 class FakeWorkflow:
     id = "fake"
 
-    def __init__(self, results):
-        self.results = results
+    def __init__(self, result):
+        self.result = result
 
     def load(self):
-        result = self.results.pop(0)
-        if isinstance(result, Exception):
-            raise result
-        return result
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
 
 
-class StateReaderTest(unittest.TestCase):
-    def test_a_half_written_file_falls_back_to_the_last_good_read(self):
-        reader = server.StateReader()
-        workflow = FakeWorkflow([{"n": 1}, ValueError("Expecting value")])
-        reader.read(workflow)
-        state, error = reader.read(workflow)
-        self.assertEqual((state, bool(error)), ({"n": 1}, True))
+class ReadStateTest(unittest.TestCase):
+    def test_a_good_read_has_no_error(self):
+        self.assertEqual(server.read_state(FakeWorkflow({"n": 1})), ({"n": 1}, None))
 
-    def test_no_good_read_yet_gives_no_state(self):
-        state, _ = server.StateReader().read(FakeWorkflow([OSError("missing")]))
-        self.assertIsNone(state)
+    def test_a_database_error_gives_no_state_and_says_why(self):
+        state, error = server.read_state(FakeWorkflow(sqlite3.DatabaseError("file is not a database")))
+
+        self.assertEqual((state, error), (None, "cannot read state: file is not a database"))
 
 
 class SafeFilePathTest(unittest.TestCase):

@@ -25,12 +25,19 @@ DraftReader = Callable[[str], Optional[str]]
 INVESTIGATION = "investigation"
 
 
+def open_store(path: str) -> sqlite3.Connection:
+    """Read-write without creating, though only ever read: a WAL database cannot be opened read-only once its
+    last writer has closed and taken its -wal and -shm files with it."""
+    db = sqlite3.connect(f"file:{path}?mode=rw", uri=True)
+    db.row_factory = sqlite3.Row
+    return db
+
+
 def load_state(path: str) -> dict:
-    """The store's review rows and settings, read-only. No database yet means nothing tracked."""
+    """The store's review rows and settings. No database yet means nothing tracked."""
     if not os.path.exists(path):
         return {"meta": {}, "items": []}
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    db.row_factory = sqlite3.Row
+    db = open_store(path)
     try:
         meta = {row["key"]: json.loads(row["value"])
                 for row in db.execute("SELECT key, value FROM meta WHERE workflow = 'review'")}
@@ -38,6 +45,35 @@ def load_state(path: str) -> dict:
     finally:
         db.close()
     return {"meta": meta, "items": items}
+
+
+def store_version(path: str) -> int:
+    """The newest review event's id: it moves whenever the orchestrator changes anything."""
+    if not os.path.exists(path):
+        return 0
+    db = open_store(path)
+    try:
+        return db.execute("SELECT coalesce(max(id), 0) FROM events WHERE workflow = 'review'").fetchone()[0]
+    finally:
+        db.close()
+
+
+def first_event_since(path: str, key: str, since: str) -> Optional[dict]:
+    """The first change to a PR after an ISO time, or None. Times are to the second, and an orchestrator takes
+    longer than that to act on a command, so a change in the same second came before it."""
+    if not os.path.exists(path):
+        return None
+    moment = parse_time(since)
+    db = open_store(path)
+    try:
+        rows = db.execute("SELECT at, kind FROM events WHERE workflow = 'review' AND item = ? ORDER BY id", (key,))
+        return next(({"at": row["at"], "kind": row["kind"]} for row in rows if parse_time(row["at"]) > moment), None)
+    finally:
+        db.close()
+
+
+def parse_time(iso: str) -> datetime.datetime:
+    return datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
 
 def read_text(path: str) -> Optional[str]:
@@ -185,7 +221,7 @@ def clock(iso: Optional[str]) -> str:
     if not iso:
         return "never"
     try:
-        moment = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        moment = parse_time(iso)
     except ValueError:
         return iso
     return moment.astimezone().strftime("%H:%M:%S")
@@ -299,6 +335,12 @@ class Review:
 
     def load(self) -> dict:
         return load_state(self.db_path)
+
+    def version(self) -> int:
+        return store_version(self.db_path)
+
+    def outcome(self, key: str, since: str) -> Optional[dict]:
+        return first_event_since(self.db_path, key, since)
 
     def pane(self, state: dict):
         return state["meta"].get("pane")

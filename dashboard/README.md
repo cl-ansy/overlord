@@ -2,7 +2,7 @@
 
 A local page for the workflows the orchestrator agents run. `/` shows a card per workflow; each has its own page at `/w/<id>/`. The first is PR review: what is awaiting a decision, what is running, what has been posted, and open investigations.
 
-It reads each workflow's state on every load and never writes to it: review's comes from overlord's store, opened read-only. It can send a workflow's own commands to its agent pane with `tuios queue`, as if you had typed them there; for review that is `tick`, `rereview <pr>` and `skip <pr>`. Decisions that post to GitHub stay in the pane.
+It reads each workflow's state on every load and never writes to it: review's comes from overlord's store, which it only queries. It can send a workflow's own commands to its agent pane with `tuios queue`, as if you had typed them there; for review that is `tick`, `rereview <pr>` and `skip <pr>`. Decisions that post to GitHub stay in the pane.
 
 ## Run
 

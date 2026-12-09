@@ -94,9 +94,12 @@ def queue_states(pane, run=subprocess.run) -> Optional[dict]:
     return {entry["id"]: entry["state"] for entry in entries}
 
 
-def status(entry: dict, states: Optional[dict]) -> str:
+def status(entry: dict, states: Optional[dict], outcome: Optional[dict] = None) -> str:
+    """Refused, done (the first state change on its key since it was sent), or where tuios has it."""
     if entry.get("error"):
         return "refused: " + entry["error"]
+    if outcome:
+        return f"done: {outcome['kind']} {outcome['at'][11:19]}"
     if states is None:
         return "sent, status unknown"
     return states.get(entry["queue_id"], "taken")

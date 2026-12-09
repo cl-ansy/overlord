@@ -117,6 +117,11 @@ class StatusTest(unittest.TestCase):
     def test_a_stalled_entry_says_so(self):
         self.assertEqual(commands.status({"queue_id": "q1"}, {"q1": "stalled"}), "stalled")
 
+    def test_a_change_on_its_pr_reads_done(self):
+        outcome = {"kind": "skip", "at": "2026-12-09T14:02:11-08:00"}
+
+        self.assertEqual(commands.status({"queue_id": "q1"}, {}, outcome), "done: skip 14:02:11")
+
 
 if __name__ == "__main__":
     unittest.main()

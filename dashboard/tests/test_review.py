@@ -159,6 +159,39 @@ class PastReviewsTest(unittest.TestCase):
         self.assertEqual(reviews.past_reviews(state)[0]["outcome"], "posted")
 
 
+class StoreEventsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = os.path.join(self.tmp.name, overlord.DB_NAME)
+        self.store = overlord.Store(overlord.connect(self.tmp.name), overlord.REVIEW, self.tmp.name)
+        self.addCleanup(self.store.db.close)
+        self.cli = overlord.Review(self.store)
+
+    def test_no_database_is_version_zero(self):
+        self.assertEqual(reviews.store_version("/nonexistent/overlord.db"), 0)
+
+    def test_a_change_moves_the_version(self):
+        before = reviews.store_version(self.path)
+
+        self.cli.enqueue(f"{REPO}#1", "u")
+
+        self.assertGreater(reviews.store_version(self.path), before)
+
+    def test_the_first_change_after_a_command_is_its_outcome(self):
+        self.cli.enqueue(f"{REPO}#1", "u")
+        sent = "2000-01-01T00:00:00+00:00"
+        self.store.db.execute("UPDATE events SET at = ?", (sent,))
+        self.cli.skip(f"{REPO}#1")
+
+        self.assertEqual(reviews.first_event_since(self.path, f"{REPO}#1", sent)["kind"], "skip")
+
+    def test_changes_before_a_command_are_not_its_outcome(self):
+        self.cli.enqueue(f"{REPO}#1", "u")
+
+        self.assertIsNone(reviews.first_event_since(self.path, f"{REPO}#1", "2999-01-01T00:00:00+00:00"))
+
+
 class LoadStateTest(unittest.TestCase):
     def test_no_database_means_nothing_tracked(self):
         self.assertEqual(reviews.load_state("/nonexistent/overlord.db"), {"meta": {}, "items": []})
@@ -173,6 +206,20 @@ class LoadStateTest(unittest.TestCase):
             state = reviews.load_state(os.path.join(state_dir, overlord.DB_NAME))
 
         self.assertEqual((state["items"][0]["stage"], state["meta"]["pane"]), ("pending", {"session": "reviews"}))
+
+    def test_reads_a_database_whose_side_files_are_gone(self):
+        with tempfile.TemporaryDirectory() as state_dir:
+            store = overlord.Store(overlord.connect(state_dir), overlord.REVIEW, state_dir)
+            overlord.Review(store).enqueue(f"{REPO}#1", "u")
+            store.db.close()
+            path = os.path.join(state_dir, overlord.DB_NAME)
+            for suffix in ("-wal", "-shm"):
+                if os.path.exists(path + suffix):
+                    os.remove(path + suffix)
+
+            state = reviews.load_state(path)
+
+        self.assertEqual(len(state["items"]), 1)
 
 
 if __name__ == "__main__":

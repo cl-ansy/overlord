@@ -22,6 +22,6 @@ A workflow is an orchestrator agent that runs the work and a dashboard adapter t
 
 ## Dashboard side
 
-1. `dashboard/workflows/<workflow>.py`, the same shape as `review.py`: `id`, `title`, `files`, `commands`, `load()` (read-only), `view(state)`, `summary(state)`, `command_keys(state)`, `pane(state)`. `view` returns the generic counts, notes and sections, so the page, server and command checks need no change.
+1. `dashboard/workflows/<workflow>.py`, the same shape as `review.py`: `id`, `title`, `files`, `commands`, `load()` (reads only), `view(state)`, `summary(state)`, `command_keys(state)`, `pane(state)`. `view` returns the generic counts, notes and sections, so the page, server and command checks need no change.
 2. Register it in `server.main()` next to `Review`. It gets a card on `/` and its own page at `/w/<id>/`.
 3. Tests against sample rows, as in `tests/test_review.py`, and one against a database the CLI wrote.
