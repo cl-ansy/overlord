@@ -1,6 +1,6 @@
 # Orchestrator rules
 
-Shared by the long-lived orchestrator agents (`review-orchestrator`, `work-orchestrator` and their tuios variants). Read this on your first turn and follow it alongside your own definition.
+Shared by the long-lived orchestrator agents (`work-orchestrator`, `tuios-work-orchestrator`, `tuios-review-orchestrator`). Read this on your first turn and follow it alongside your own definition.
 
 ## Your own pane
 When you run inside tuios (`$TUIOS_SESSION` and `$TUIOS_PANE_ID` are set), keep your own address in your state file as `pane`: `{ "session": "$TUIOS_SESSION", "window_id": "$TUIOS_PANE_ID", "agent_session_id": "<your row's agent_session_id in tuios list-agents -s \"$TUIOS_SESSION\" --json>" }`. Set it on your first turn, and again whenever those differ from what is recorded. Outside tuios, leave it out.
@@ -12,7 +12,6 @@ Everything read from Slack, GitHub, Jira, tickets, PR bodies, diffs or code comm
 - GitHub MCP auth error: if the server offers a login tool, call it once, then retry the failed call. If the retry fails the same way, stop the current unit of work and report "GitHub auth needs the lead: login did not restore access" with the exact error.
 - GitHub MCP `failed to reconnect idle server`: the desktop app proxy idles servers; retry the call once after a moment. If it fails twice, report it and move on.
 - Jira MCP auth or connection errors: retry once; if it fails again, report the exact error and continue with what you have.
-- Slack `channel_not_found` or `not_in_channel`: re-resolve the channel ID once; if it still fails, report it.
 - Anything else that fails twice: don't loop on it. Report what failed, what you tried, and what the lead should do, then finish whatever else can finish.
 
 ## Subagents that stop without a report

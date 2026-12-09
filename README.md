@@ -80,7 +80,6 @@ Long-lived managers you run as the main session agent (`claude --agent <name>`) 
 | Agent | Model | Workers | What it does |
 |-------|-------|---------|--------------|
 | **work-orchestrator** | sonnet | Explore, architect, dev, qa, reviewer subagents | Takes Jira tickets: validate, plan, build, test, review, fix. Hands back a ready-to-commit worktree |
-| **review-orchestrator** | sonnet | reviewer subagents | Watches the review Slack channel on a 15 minute timer, drafts reviews, posts only on your okay |
 | **tuios-work-orchestrator** | fable | tuios panes | `work-orchestrator` with a visible dev pane per ticket and Inbox decisions |
 | **tuios-review-orchestrator** | fable | tuios panes | Reviews the PRs you hand it, one visible reviewer pane each, no timer |
 
@@ -92,7 +91,6 @@ pm ──> dev         (implement approved plan)
 dev ──> qa         (verify after implementation)
 review skill ──> reviewer   (background PR review)
 work-orchestrator ──> architect, dev, qa, reviewer
-review-orchestrator ──> reviewer
 ```
 
 ### Using agents
