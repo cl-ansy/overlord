@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflows</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <a id="home" href="/" hidden>← Workflows</a>
+  <h1 id="title">Workflows</h1>
+  <button id="refresh" type="button">Refresh</button>
+  <span id="actions"></span>
+  <span class="sub" id="stamp">Loading…</span>
+</header>
+<div id="notes"></div>
+<div class="counts" id="counts"></div>
+<main id="main"></main>
+<dialog id="viewer"><header><code id="viewer-name"></code><button id="viewer-close" type="button">Close</button></header><pre id="viewer-text"></pre></dialog>
+</body>
+</html>

@@ -11,6 +11,7 @@ overlord/
 ├── links.local.sh             # Optional per-machine overrides (gitignored)
 ├── local/                     # Files links.local.sh needs (gitignored)
 ├── docs/                      # tuios orchestration design and verification notes
+├── dashboard/                 # Local workflow dashboard (not linked into $HOME)
 └── home/                      # Mirrors $HOME 1:1
     ├── AGENTS.md              # Global standards and voice (agent-neutral)
     ├── .agents/               # Agent-neutral config
@@ -51,6 +52,10 @@ Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is saf
 - Put work-specific values in `~/.claude/context/` (see [Private context](#private-context))
 - Add `.md` files to `home/.claude/agents/` for Claude subagents
 - Use `$ARGUMENTS` in a skill to capture what's typed after the name
+
+## Dashboard
+
+`dashboard/` is a local page showing the workflows the orchestrators run, starting with PR review. It is a program, not config, so `links.sh` leaves it alone. Start it with `python3 ~/Code/overlord/dashboard/server.py` and open http://127.0.0.1:8787/. See [dashboard/README.md](dashboard/README.md).
 
 ## Agents
 

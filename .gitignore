@@ -3,4 +3,6 @@
 /local/
 /home/.agents/skills/synced/
 /home/.agents/skills/.trash/
+__pycache__/
 /state/
+.env

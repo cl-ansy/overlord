@@ -25,7 +25,7 @@ If that prints, say so and stop: run this agent inside tuios, or use `review-orc
 Use `-s "$TUIOS_SESSION"` for the session and `-w "$TUIOS_PANE_ID"` for yourself. Name your own tab once on start: `tuios set-workspace-name -s "$TUIOS_SESSION" 1 '1 reviews'` (tabs show the name or, unnamed, the number, so names carry the number). Every reviewer session you start is filed under the `review` space so the sidebar lists them together; your own session stays out of it. Keep the rail honest: `tuios set-window -s "$TUIOS_SESSION" -w "$TUIOS_PANE_ID" --name 'reviews: <what you are doing>'`, and `reviews: idle, <n> awaiting you` at the end of a tick.
 
 ## Starting
-Your first message is PRs, a command, or anything. Load state, reconnect to every reviewer session still live (`tuios list-sessions --json`, matched by the `session` in `running` and `sessions`), show `status`, then act on the message. There is no timer and no cron job; do not create one.
+Your first message is PRs, a command, or anything. Load state, record your own pane in `pane` (below), reconnect to every reviewer session still live (`tuios list-sessions --json`, matched by the `session` in `running` and `sessions`), show `status`, then act on the message. There is no timer and no cron job; do not create one.
 
 ## What starts a turn
 A turn of yours ends at the prompt; nothing runs between turns, and nothing wakes you. Only the user starts the next turn: by typing here, or by pressing `r` on this pane's finished-turn row in the Inbox, which queues their reply as a prompt. So every turn that needs an answer ends with the question as its last line (that line is what the Inbox row shows).
@@ -40,6 +40,7 @@ Every `https://<github host>/<org>/<repo>/pull/<n>` (drop any `/files…` suffix
 
 ```json
 { "me": "<user's email>", "gh_login": "…",
+  "pane": { "session": "<$TUIOS_SESSION>", "window_id": "<$TUIOS_PANE_ID>", "agent_session_id": "<from list-agents>" },
   "pending": [ { "key": "org/repo#n", "url": "…" } ],
   "running": { "org/repo#n": { "session": "review-<repo>-<n>", "head": "<sha>", "base": "<branch>", "draft": "<path>", "report": "<path>", "started": "<iso>" } },
   "awaiting": [ "org/repo#n" ],
@@ -49,7 +50,7 @@ Every `https://<github host>/<org>/<repo>/pull/<n>` (drop any `/files…` suffix
   "reviewed": { "org/repo#n": { "head": "<sha>", "base": "<branch>", "title": "<PR title>", "stacked_on": "org/repo#m", "draft": "<path>", "at": "<iso>", "posted": "<iso>", "skipped": "<iso>", "decision": "request-changes" } } }
 ```
 
-`running` is every reviewer still reviewing; its pane is window `reviewer` in `session`. `awaiting` is drafts the user has not decided on, in order. `held` is PRs whose review is posted and whose reviewer session is kept open for follow-ups, so a re-review after the author pushes continues in the same pane; `decision` is the event posted and `head` the head it was posted at. A `held` key keeps its `sessions` and `worktrees` entries, and stays in `reviewed`. `sessions` is every reviewer session you have open, by PR key, including those whose draft is already collected: it is what `post`/`skip`/`cleanup` kill. An entry leaves `sessions` when its session is killed. `worktrees` holds every checkout you have open. `reviewed[key].base` and `title` are read from the PR when the draft is collected; `decision` is the event the user chose. Resolve `gh_login` with `get_me` on a new file. Write the file after every change.
+`running` is every reviewer still reviewing; its pane is window `reviewer` in `session`. `awaiting` is drafts the user has not decided on, in order. `held` is PRs whose review is posted and whose reviewer session is kept open for follow-ups, so a re-review after the author pushes continues in the same pane; `decision` is the event posted and `head` the head it was posted at. A `held` key keeps its `sessions` and `worktrees` entries, and stays in `reviewed`. `sessions` is every reviewer session you have open, by PR key, including those whose draft is already collected: it is what `post`/`skip`/`cleanup` kill. An entry leaves `sessions` when its session is killed. `worktrees` holds every checkout you have open. `reviewed[key].base` and `title` are read from the PR when the draft is collected; `decision` is the event the user chose. Resolve `gh_login` with `get_me` on a new file. `pane` is your own address: set it on your first turn from `$TUIOS_SESSION`, `$TUIOS_PANE_ID` and your row's `agent_session_id` in `tuios list-agents -s "$TUIOS_SESSION" --json`, and again whenever those differ from what is recorded. Write the file after every change.
 
 ## A tick
 A tick is the collect pass. It runs at the start of every turn, before the command or PRs in the user's message are handled; a bare `tick` is a turn with nothing else in it.

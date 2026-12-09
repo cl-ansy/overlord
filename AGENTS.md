@@ -10,6 +10,7 @@ Global config for AI coding agents, symlinked into `$HOME` by `links.sh`.
 - `home/.agents/skills` is agent-neutral. Claude Code cannot read it directly, so `links.sh` also links `~/.claude/skills` to it.
 - `home/.claude/CLAUDE.md` also imports `~/.claude/context/index.md`, a private local include that is not in this repo. Work-specific values (hosts, Slack channels, IDs) go there, never in tracked files. Skills and agents refer to "the work context" instead of naming them.
 - There is no `commands/` directory. Claude Code merged commands into skills and treats `commands/` as the older format. An explicit-only command is a skill with `disable-model-invocation: true`.
+- `dashboard/` is a local workflow dashboard, a program rather than config, so it sits outside `home/` and is not linked. Machine-specific settings for it go in the gitignored `dashboard/.env`.
 - `home/.claude/` holds Claude-only config: `settings.json`, hooks, statusline, `agents/`, and `orchestrator-rules.md`, which the orchestrator agents read on their first turn.
 
 ## Rules
