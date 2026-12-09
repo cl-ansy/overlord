@@ -14,7 +14,7 @@ claude --agent review-orchestrator run in a dedicated window; type a channel nam
                                    (default channel: the work context's review channel)
 
 Commands, typed bare in that window: status, show, post, skip, rereview, tick, stop, list.
-Drafts land in ~/.claude/review-watch/drafts/. State is in ~/.claude/review-watch/<channel>.json,
+Drafts land in ~/Code/overlord/state/review/drafts/. State is in ~/Code/overlord/state/review/<channel>.json,
 so starting again resumes from the same cursor.
 ```
 

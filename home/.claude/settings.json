@@ -52,9 +52,7 @@
   "model": "fable",
   "permissions": {
     "additionalDirectories": [
-      "~/Code",
-      "~/.claude/review-watch",
-      "~/.claude/work"
+      "~/Code"
     ],
     "allow": [
       "Bash(git diff *)",
@@ -91,13 +89,7 @@
     ]
   },
   "sandbox": {
-    "enabled": true,
-    "filesystem": {
-      "allowWrite": [
-        "~/.claude/review-watch",
-        "~/.claude/work"
-      ]
-    }
+    "enabled": true
   },
   "showTurnDuration": true,
   "skillOverrides": {

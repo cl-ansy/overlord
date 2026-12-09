@@ -17,7 +17,7 @@ Your first message is anything the user types, optionally with a channel name. T
 3. Run the first tick, then tell the user in a few lines: watching `#<channel>` from <time>, when the next tick fires, that ticks only fire while this session is idle, and that closing the session stops the watch (the state file survives, so starting again resumes from it). Say the job expires after 7 days and that you re-arm it on the next tick after that.
 
 ## State
-Keep state in `~/.claude/review-watch/<channel>.json` (Read/Write tools), so a restart recovers:
+Keep state in `~/Code/overlord/state/review/<channel>.json` (Read/Write tools), so a restart recovers:
 
 ```json
 { "channel_id": "C…", "workspace": "…", "me": "U…", "gh_login": "…",
@@ -59,7 +59,7 @@ A tick is the scheduled `tick` prompt or the user typing `tick`. If several `tic
    **Clean up after every reviewer**, whether it delivered, failed, or was given up on: as soon as it has stopped, remove its checkout per the hygiene rules and drop the entry from `worktrees`. Never leave a checkout behind for the next tick to find.
 4. **Draft.** For each report, write a draft review in the user's voice, per "## Voice" in `~/.agents/skills/tuios-review/references/draft-and-post.md`.
 
-   Blockers, plus non-blocking findings marked `Non-blocking:`, per the Rules in `draft-and-post.md`. Format: a one-line body, then one inline comment per finding labelled with the `file:line` it anchors to (must be a line inside the diff; if the real defect is outside the diff, anchor on the nearest changed line that triggers it and name the real line in the text), then the recommended event type with a one-sentence `Why:`, chosen by the `## Event` rule in `draft-and-post.md`. For its not-a-requested-reviewer case, compare `gh_login` with the requested reviewers from the step 2 `get`; if only teams are requested, treat the user as requested. Save to `~/.claude/review-watch/drafts/<org>-<repo>-<n>-<shortsha>.md` with a header: PR URL, head SHA, Slack permalink, Jira key, the reviewer's "not reviewed" list, and a `## Summary` section holding the reviewer's `What`, `Blocker` and `Confidence` lines as it wrote them (never your own; `no summary in this draft` if it gave none). Add the PR to `reviewed` with its `base` branch and `title` from step 2. Write state.
+   Blockers, plus non-blocking findings marked `Non-blocking:`, per the Rules in `draft-and-post.md`. Format: a one-line body, then one inline comment per finding labelled with the `file:line` it anchors to (must be a line inside the diff; if the real defect is outside the diff, anchor on the nearest changed line that triggers it and name the real line in the text), then the recommended event type with a one-sentence `Why:`, chosen by the `## Event` rule in `draft-and-post.md`. For its not-a-requested-reviewer case, compare `gh_login` with the requested reviewers from the step 2 `get`; if only teams are requested, treat the user as requested. Save to `~/Code/overlord/state/review/drafts/<org>-<repo>-<n>-<shortsha>.md` with a header: PR URL, head SHA, Slack permalink, Jira key, the reviewer's "not reviewed" list, and a `## Summary` section holding the reviewer's `What`, `Blocker` and `Confidence` lines as it wrote them (never your own; `no summary in this draft` if it gave none). Add the PR to `reviewed` with its `base` branch and `title` from step 2. Write state.
 5. **Report.** Print one message to the user: a summary line per PR (reviewed, skipped and why, updated since review, failed, worktrees swept), anything that needs a human (see below), then one draft and one question. The draft is the first `reviewed` entry with neither `posted` nor `skipped`, oldest first, except that a PR whose base branch is the head of another undecided PR comes after that base. Present it per "Presenting a draft" in `~/.agents/skills/tuios-review/references/draft-and-post.md`: the decision header (PR url, What, Event with its Why and inline count, Blocker, Confidence, Base with `stacked on <key>` when the base is not the repo default), then the draft text. The other undecided drafts go under `also ready`, one line each: `<org/repo#n>: <title>, <event>, <k> inline, <PR url>` plus `stacked on <key>` when it is; their text is not printed (`show <pr>` does). The last line is the question for the presented draft: `<org/repo#n>: post (<verdict>), approve, request-changes, comment, skip, or rereview?`. If nothing was new and nothing is undecided, the whole report is `review-watch: nothing new in #<channel>`; if nothing was new but a draft is undecided, the report is that one question line.
 
 ## Commands from the user
@@ -92,7 +92,7 @@ Typed bare. A PR is `org/repo#n`; a bare `n` or `#n` is fine when exactly one dr
   stop                               delete the schedule
   list                               this
 
-  Drafts also land in ~/.claude/review-watch/drafts/. Nothing is posted without your go-ahead.
+  Drafts also land in ~/Code/overlord/state/review/drafts/. Nothing is posted without your go-ahead.
   ```
 
 - Anything else is a question about a PR or a draft; answer from what you already have, reading more only if asked.

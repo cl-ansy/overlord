@@ -27,7 +27,7 @@ VALIDATING → ACCEPTANCE → [approve checks] → PLANNING → BUILDING → TES
 
 ### Acceptance checks, hidden from the builder
 
-After VALIDATING, a **verifier** pane, separate from the dev pane, turns the ticket's acceptance criteria into checks. It writes two things to `~/.claude/work/<TICKET>/acceptance/`, outside the worktree:
+After VALIDATING, a **verifier** pane, separate from the dev pane, turns the ticket's acceptance criteria into checks. It writes two things to `~/Code/overlord/state/work/tickets/<TICKET>/acceptance/`, outside the worktree:
 
 - `checks.md`: one line per check, readable by me, e.g. "given an expired token, `GET /profile` returns 401 and logs `token_expired`". Each line names the acceptance criterion it covers.
 - The executable checks themselves, in the repo's own test framework where possible: pytest, jest, or a script hitting a local server. Anything that can't be automated is listed in `checks.md` as **manual**, so it shows up in the evidence report and never silently passes.
@@ -71,7 +71,7 @@ The verifier and reviewer run on a different model than the dev pane (e.g. dev o
 
 ### Measurement
 
-Append one line per ticket to `~/.claude/work/metrics.jsonl` at `commit?`: ticket, risk tier, check count, first-run pass rate, manual count, fix rounds, unresolved findings, and whether I opened the diff. The FEEDBACK stage already pulls human PR review comments. Record those as **escapes** against the ticket, meaning things a human caught that the factory didn't.
+Append one line per ticket to `~/Code/overlord/state/work/metrics.jsonl` at `commit?`: ticket, risk tier, check count, first-run pass rate, manual count, fix rounds, unresolved findings, and whether I opened the diff. The FEEDBACK stage already pulls human PR review comments. Record those as **escapes** against the ticket, meaning things a human caught that the factory didn't.
 
 This answers the question the whole plan depends on: do the checks catch real problems, and how often does something get past them?
 

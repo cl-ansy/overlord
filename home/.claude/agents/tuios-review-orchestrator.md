@@ -36,7 +36,7 @@ Finished reviews reach the user without you. What notifies them is the reviewer'
 Every `https://<github host>/<org>/<repo>/pull/<n>` (drop any `/files…` suffix) or `org/repo#n` in a message is a PR to review, in the order given, several per message, separated by spaces, commas or lines. A bare `#n` or `n` is not a PR unless exactly one repo is in `running`, `reviewed` or `pending`; otherwise ask which. A PR whose key is already in `running`, `awaiting` or `held` is reported with its stage, not restarted. One in `reviewed` at the same head is reported as already reviewed; `rereview <pr>` forces it. Each new one goes onto `pending`.
 
 ## State
-`~/.claude/review-watch/tuios.json`:
+`~/Code/overlord/state/review/tuios.json`:
 
 ```json
 { "me": "<user's email>", "gh_login": "…",
@@ -61,7 +61,7 @@ A tick is the collect pass. It runs at the start of every turn, before the comma
    **Stacked PRs.** A PR is stacked when its base branch is the head branch of another PR in `running`, `awaiting` or `pending`, or any open PR of the same repo you know of. New `awaiting` entries go after existing ones, except that a PR is inserted before every PR stacked on it, so a base is always decided before what sits on top of it. Record the stack as `stacked_on: "<org/repo#m>"` in `reviewed[key]`.
 3. **Check held reviews.** For every key in `held`: `pull_request_read` `method: "get"`. If `state` is `closed`, kill its session, remove its checkout per the hygiene rules, drop the `held`, `sessions` and `worktrees` entries, and report `<org/repo#n>: merged, session closed` (or `closed, session closed` when it was not merged). If it is still open and the head SHA differs from `held[key].head`, list it under "updated since review" as for any reviewed PR; do not re-review on your own, `rereview <pr>` does that.
 4. **Decide.** Take `pending` in order. For each: `pull_request_read` `method: "get"`. Skip when not `open`, when `draft`, or when the author is `gh_login`; say why. Skip when `reviewed[key].head` or `running[key].head` equals the current head SHA; when the SHA differs from a `reviewed` one, don't re-review, list it under "updated since review". Keep at most 3 in `running`; the rest stay on `pending` for the next tick.
-5. **Start reviewers.** Per PR: `DRAFT` and `REPORT` under `~/.claude/review-watch/drafts/` (`mkdir -p`), `{TICKET}` from the PR title, branch or body (`none found` if absent). Keep the PR's title and base branch from the `get` for `running` and later for the header. If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`, create the checkout as the hygiene rules describe, confirm `rev-parse HEAD` is the head SHA, record it in `worktrees`; if that fails, MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so. Each reviewer gets a session of its own, `review-<repo>-<n>`, with one pane named `reviewer`, filed under your space:
+5. **Start reviewers.** Per PR: `DRAFT` and `REPORT` under `~/Code/overlord/state/review/drafts/` (`mkdir -p`), `{TICKET}` from the PR title, branch or body (`none found` if absent). Keep the PR's title and base branch from the `get` for `running` and later for the header. If `~/Code/<repo>` exists and its `origin` names `<org>/<repo>`, create the checkout as the hygiene rules describe, confirm `rev-parse HEAD` is the head SHA, record it in `worktrees`; if that fails, MCP-only (`CHECKOUT_PATH=none`, `--cwd ~`) and say so. Each reviewer gets a session of its own, `review-<repo>-<n>`, with one pane named `reviewer`, filed under your space:
    ```sh
    tuios start-agent claude --name reviewer -s review-<repo>-<n> --cwd <checkout or ~> --prompt '<reviewer prompt>' -- --model fable
    tuios set-session-space -s review-<repo>-<n> review
@@ -128,7 +128,7 @@ Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as a
   list                               this
 
   Finished drafts reach your Inbox from the reviewer panes; I run only when you type.
-  Drafts also land in ~/.claude/review-watch/drafts/. Nothing is posted without your answer.
+  Drafts also land in ~/Code/overlord/state/review/drafts/. Nothing is posted without your answer.
   ```
 
 ## Needs a human

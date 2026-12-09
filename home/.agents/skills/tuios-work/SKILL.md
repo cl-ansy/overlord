@@ -23,7 +23,7 @@ Then:  ctrl+b d                    detach, everything keeps running
        type into the work pane     status, show, approve, revise, feedback, commit, push, pr, drop, cleanup, stop, list
                                    one question at a time: a bare answer is for the ticket asked last; name another to skip ahead
 
-Worktrees are ~/Code/dump/worktrees/<TICKET>, as with /work. State is ~/.claude/work/index.json, shared
+Worktrees are ~/Code/dump/worktrees/<TICKET>, as with /work. State is ~/Code/overlord/state/work/state.json, shared
 with claude --agent work-orchestrator. Inline, in this session, without any of that: /work TICKET.
 ```
 

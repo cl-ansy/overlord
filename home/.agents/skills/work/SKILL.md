@@ -13,7 +13,7 @@ A bare ticket key runs the steps below, in this session. The commands `delegate`
 claude --agent work-orchestrator   several tickets at once, with background build, test and review agents.
                                    Run it in a dedicated window and type a ticket key (and repo) to start.
                                    Commands, typed bare in that window: approve, revise, feedback, drop, status, stop, list.
-                                   State is in ~/.claude/work/index.json; starting again resumes from it.
+                                   State is in ~/Code/overlord/state/work/state.json; starting again resumes from it.
 ```
 
 If a `work-orchestrator` agent from the old setup is still live in this session (`ListAgents`), say so and suggest `stop`.

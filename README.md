@@ -39,9 +39,10 @@ For machine-specific behavior, add a gitignored `links.local.sh`. It's sourced b
 ```bash
 git clone git@github.com:cl-ansy/overlord.git ~/Code/overlord
 bash ~/Code/overlord/links.sh
+git -C ~/Code/overlord config core.hooksPath .githooks
 ```
 
-Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is safe.
+Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is safe. The hooks setting turns on `.githooks/pre-commit`, which refuses to commit anything under `state/`.
 
 ## Customizing
 

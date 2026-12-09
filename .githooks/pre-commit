@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# state/ holds workflow state with work content in it; this repo is public.
+set -euo pipefail
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^state/'; then
+  echo "pre-commit: refusing to commit files under state/ (workflow state stays local)" >&2
+  exit 1
+fi

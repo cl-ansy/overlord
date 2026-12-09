@@ -4,7 +4,7 @@ Shared by `tuios-review`, `tuios-review-watch`, and the Claude-native `review` s
 
 ## Where drafts live
 
-`~/.claude/review-watch/drafts/<org>-<repo>-<n>-<shortsha>.md`, with the full findings next to it as `<org>-<repo>-<n>-<shortsha>.report.md`. `shortsha` is the first 7 characters of the head SHA. A new push gets a new file; old ones stay.
+`~/Code/overlord/state/review/drafts/<org>-<repo>-<n>-<shortsha>.md`, with the full findings next to it as `<org>-<repo>-<n>-<shortsha>.report.md`. `shortsha` is the first 7 characters of the head SHA. A new push gets a new file; old ones stay.
 
 ## Draft file format
 

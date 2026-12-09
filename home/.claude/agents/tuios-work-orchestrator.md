@@ -30,7 +30,7 @@ If something looks stuck (a pane `errored` without queuing, a prompt that stalle
 Every finished pane queues its own `tick`, and `queue rm` refuses entries you did not queue, so after several stages finish together a few ticks arrive that find nothing new. That is normal. A tick with nothing new costs one line, not a report (see "Report").
 
 ## State
-`~/.claude/work/index.json`, as in `work-orchestrator`, with these keys added per ticket:
+`~/Code/overlord/state/work/state.json`, as in `work-orchestrator`, with these keys added per ticket:
 
 ```json
 { "session": "PROJ-123", "dev_window": "dev", "review_window": "review-2",
@@ -75,7 +75,7 @@ After any answer, drop that ticket from `asking` and, in the same turn, present 
 
 ## Running a ticket
 
-Per-ticket files live in `~/.claude/work/<TICKET>/` as in `work-orchestrator`. Every prompt to a `dev` or `review` pane ends with: "Write your result to `<file>`. Do not commit or push. Then run `tuios queue -s <session> -w manager -- tick` (your session name filled in) and stop." The dev keeps its context across stages, so later prompts only name what is new.
+Per-ticket files live in `~/Code/overlord/state/work/tickets/<TICKET>/` as in `work-orchestrator`. Every prompt to a `dev` or `review` pane ends with: "Write your result to `<file>`. Do not commit or push. Then run `tuios queue -s <session> -w manager -- tick` (your session name filled in) and stop." The dev keeps its context across stages, so later prompts only name what is new.
 
 **Setting up.** Fetch the ticket (`jira_search_issues`, JQL `key = <TICKET>`), write `ticket.md`. Worktree under `~/Code/dump/worktrees/<TICKET>` exactly as `work-orchestrator` does (reuse one that exists), except that a ticket with a `base` starts its new branch from that local branch instead of `origin/HEAD`, and its reviews diff against that branch. Then a session with a dev pane in it:
 
