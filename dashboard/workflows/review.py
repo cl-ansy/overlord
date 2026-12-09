@@ -217,7 +217,7 @@ def _links(row: dict) -> list:
     if row["review_url"]:
         links.append({"text": "review", "href": row["review_url"]})
     if row["draft"]:
-        links.append({"text": "draft", "file": "drafts/" + row["draft"]})
+        links.append({"text": "agent draft", "file": "drafts/" + row["draft"]})
     return _joined(links)
 
 
@@ -244,7 +244,8 @@ def layout(data: dict) -> dict:
     if not sections:
         notes.append("No PRs tracked.")
     if data["investigations"]:
-        sections.append({"title": "Investigations", "columns": ["key", "title", "session", "head", "started", ""],
+        sections.append({"title": f"Investigations ({len(data['investigations'])})", "collapsed": True,
+                         "columns": ["key", "title", "session", "head", "started", ""],
                          "rows": [{"cells": [
                              {"text": item["key"], "style": "strong"},
                              item["title"],
@@ -254,7 +255,7 @@ def layout(data: dict) -> dict:
                              {"text": "report", "file": "drafts/" + item["report"]} if item["report"] else None,
                          ]} for item in data["investigations"]]})
     if data["past"]:
-        sections.append({"title": f"Past reviews ({len(data['past'])})", "collapsed": True,
+        sections.append({"title": f"Review history ({len(data['past'])})", "collapsed": True,
                          "columns": ["PR", "title", "verdict", "outcome"],
                          "rows": [{"cells": [
                              {"text": item["key"], "href": item["url"], "style": "strong"},

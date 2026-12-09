@@ -77,8 +77,8 @@ class CheckPaneTest(unittest.TestCase):
     def test_the_recorded_conversation_passes(self):
         commands.check_pane(PANE, [AGENT])
 
-    def test_a_new_conversation_in_the_pane_is_refused(self):
-        with self.assertRaises(commands.CommandError):
+    def test_a_new_conversation_in_the_pane_is_refused_naming_what_tuios_reports(self):
+        with self.assertRaisesRegex(commands.CommandError, "tuios reports 'conv-2'"):
             commands.check_pane(PANE, [{**AGENT, "agent_session_id": "conv-2"}])
 
     def test_a_pane_that_is_gone_is_refused(self):
@@ -88,6 +88,14 @@ class CheckPaneTest(unittest.TestCase):
     def test_no_recorded_pane_is_refused(self):
         with self.assertRaises(commands.CommandError):
             commands.check_pane(None, [AGENT])
+
+
+class PaneSessionTest(unittest.TestCase):
+    def test_a_recorded_pane_names_its_session(self):
+        self.assertEqual(commands.pane_session(PANE), "reviews")
+
+    def test_no_recorded_pane_names_none(self):
+        self.assertIsNone(commands.pane_session(None))
 
 
 class SendTest(unittest.TestCase):

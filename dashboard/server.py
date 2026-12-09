@@ -149,7 +149,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             view = workflow.view(state)
             view["sections"].append(self.sent_section(workflow, state))
-            self.send_json(HTTPStatus.OK, {"title": workflow.title, "stale": error, **view})
+            self.send_json(HTTPStatus.OK, {"title": workflow.title, "stale": error,
+                                           "target": commands.pane_session(workflow.pane(state)), **view})
         elif len(rest) == 3 and rest[0] == "files" and rest[1] in workflow.files:
             path = safe_file_path(workflow.files[rest[1]], rest[2])
             if path is None:
@@ -163,7 +164,7 @@ class Handler(BaseHTTPRequestHandler):
     def sent_section(self, workflow, state: dict) -> dict:
         sent = self.server.log.recent(workflow.id)
         states = commands.queue_states(workflow.pane(state)) if sent else None
-        return {"title": "Commands sent", "columns": ["at", "command", "status"], "rows": [{"cells": [
+        return {"title": f"Command history ({len(sent)})", "collapsed": True, "columns": ["at", "command", "status"], "rows": [{"cells": [
             {"text": entry["at"][11:19], "style": "muted"},
             {"text": entry["text"], "style": "code"},
             commands.status(entry, states),

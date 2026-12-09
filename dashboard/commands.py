@@ -13,6 +13,8 @@ BODY_FIELDS = {"command", "key"}
 HARNESS = "claude-code"
 TUIOS_TIMEOUT_S = 10
 RECENT = 10
+NOT_RECORDED = "the orchestrator has not recorded its pane yet: type anything in its pane once"
+PANE_CHANGED = "the pane changed since the orchestrator recorded it"
 
 
 class CommandError(Exception):
@@ -49,14 +51,24 @@ def tuios(args: list, run=subprocess.run) -> dict:
     return json.loads(done.stdout)
 
 
+def pane_session(pane) -> Optional[str]:
+    """The tuios session commands go to, or None when the orchestrator has not recorded its pane."""
+    if isinstance(pane, dict) and isinstance(pane.get("session"), str) and pane.get("window_id"):
+        return pane["session"]
+    return None
+
+
 def check_pane(pane, agents: list) -> None:
     """The recorded pane still runs the same agent conversation that recorded it."""
     if not isinstance(pane, dict) or not pane.get("window_id"):
-        raise CommandError("the orchestrator has not recorded its pane yet")
+        raise CommandError(NOT_RECORDED)
     for agent in agents:
         if agent.get("window_id") == pane["window_id"]:
-            if agent.get("harness_id") != HARNESS or agent.get("agent_session_id") != pane.get("agent_session_id"):
-                raise CommandError("the pane changed since the orchestrator recorded it")
+            if agent.get("harness_id") != HARNESS:
+                raise CommandError(f"{PANE_CHANGED}: harness_id is {agent.get('harness_id')!r}, expected {HARNESS!r}")
+            if agent.get("agent_session_id") != pane.get("agent_session_id"):
+                raise CommandError(f"{PANE_CHANGED}: agent_session_id recorded {pane.get('agent_session_id')!r}, "
+                                   f"tuios reports {agent.get('agent_session_id')!r}")
             return
     raise CommandError("the orchestrator's pane is gone")
 
@@ -64,7 +76,7 @@ def check_pane(pane, agents: list) -> None:
 def send(pane, text: str, run=subprocess.run) -> str:
     """Queue text for the pane, one message at a time. Returns the queue entry's id."""
     if not isinstance(pane, dict) or not isinstance(pane.get("session"), str):
-        raise CommandError("the orchestrator has not recorded its pane yet")
+        raise CommandError(NOT_RECORDED)
     session = pane["session"]
     check_pane(pane, tuios(["list-agents", "-s", session, "--json"], run)["agents"])
     window = pane["window_id"]

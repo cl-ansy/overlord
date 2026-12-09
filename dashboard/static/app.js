@@ -41,7 +41,7 @@ async function sendCommand(action, confirmText) {
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || response.statusText);
     await load();
-    stamp.textContent = `Queued "${body.text}" (${body.queued}). Refresh to see whether it was taken.`;
+    stamp.textContent = `Queued "${body.text}" (${body.queued}). Reload the page to see whether it was taken.`;
   } catch (error) {
     await load();
     stamp.textContent = "Not sent: " + error.message;
@@ -69,7 +69,7 @@ function cell(value) {
 }
 
 function counts(items) {
-  return items.map((item) => el("div", { class: "count" + (item.hot ? " hot" : "") },
+  return items.map((item) => el("div", { class: "count" + (item.hot ? " hot" : "") + (item.value ? "" : " zero") },
     [el("b", { text: String(item.value) }), el("span", { text: item.label })]));
 }
 
@@ -89,14 +89,15 @@ function renderWorkflow(data) {
   const notes = (data.stale ? ["Showing the last good read: " + data.stale] : []).concat(data.notes);
   document.getElementById("home").hidden = false;
   document.getElementById("stamp").textContent = data.stamp;
-  document.getElementById("actions").replaceChildren(...(data.actions || []).map(cell));
+  const target = data.target ? `→ orchestrator, tuios session ${data.target}` : "orchestrator not started";
+  document.getElementById("actions").replaceChildren(el("span", { class: "sub", text: target }), ...(data.actions || []).map(cell));
   document.getElementById("notes").replaceChildren(...notes.map((text) => el("div", { class: "err", text })));
   document.getElementById("counts").replaceChildren(...counts(data.counts));
   document.getElementById("main").replaceChildren(...data.sections.map(section));
+  if (!data.target) for (const button of document.querySelectorAll("#actions button, main button")) button.disabled = true;
 }
 
 function renderOverview(data) {
-  document.getElementById("refresh").hidden = true;
   document.getElementById("stamp").textContent = "";
   document.getElementById("main").replaceChildren(el("div", { class: "cards" }, data.workflows.map((workflow) => {
     const card = el("a", { class: "card", href: `/w/${encodeURIComponent(workflow.id)}/` }, [el("h2", { text: workflow.title })]);
@@ -107,18 +108,13 @@ function renderOverview(data) {
 }
 
 async function load() {
-  const button = document.getElementById("refresh");
-  button.disabled = true;
   try {
     if (WORKFLOW_ID) renderWorkflow(await api(`/api/w/${WORKFLOW_ID}/state`));
     else renderOverview(await api("/api/overview"));
   } catch (error) {
     document.getElementById("stamp").textContent = "Could not load: " + error.message;
-  } finally {
-    button.disabled = false;
   }
 }
 
-document.getElementById("refresh").addEventListener("click", load);
 document.getElementById("viewer-close").addEventListener("click", () => document.getElementById("viewer").close());
 load();
