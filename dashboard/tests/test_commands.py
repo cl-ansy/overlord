@@ -14,7 +14,7 @@ KEY = "org/repo#1"
 WINDOW = "9a7889a9-0087-4823-acf5-9a6fdbd537de"
 PANE = {"session": "reviews", "window_id": WINDOW, "agent_session_id": "conv-1"}
 AGENT = {"window_id": WINDOW, "harness_id": "claude-code", "agent_session_id": "conv-1"}
-STATE = {"awaiting": [KEY], "reviewed": {KEY: {}}, "pane": PANE}
+STATE = {"meta": {"pane": PANE}, "items": [{"key": KEY, "stage": "awaiting"}]}
 REVIEW = Review("/unused", "/unused", "https://git.example.com")
 
 

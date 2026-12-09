@@ -36,7 +36,7 @@ class StoreCase(unittest.TestCase):
         self.review.enqueue(KEY, URL)
         self.review.start(KEY, **START)
         self.review.collect(KEY, "COMMENT", None)
-        return self.review.post(KEY, "COMMENT")
+        return self.review.post(KEY, "COMMENT", None)
 
 
 class MigrationTest(StoreCase):
@@ -76,17 +76,42 @@ class LifecycleTest(StoreCase):
     def test_release_clears_session_and_worktree(self):
         self.to_held()
 
-        item = self.review.release(KEY)
+        item = self.review.release(KEY, False, False)
 
         self.assertEqual((item["stage"], item["session"], item["worktree"]), ("held", None, None))
 
-    def test_enqueue_after_done_clears_verdict(self):
+    def test_release_of_the_worktree_keeps_the_session(self):
+        self.to_held()
+
+        item = self.review.release(KEY, False, True)
+
+        self.assertEqual((item["session"], item["worktree"]), ("review-12", None))
+
+    def test_a_pending_pr_can_be_skipped(self):
+        self.review.enqueue(KEY, URL)
+
+        self.assertEqual(self.review.skip(KEY)["outcome"], "skipped")
+
+    def test_skip_records_the_outcome(self):
+        self.to_held()
+
+        item = self.review.skip(KEY)
+
+        self.assertEqual((item["stage"], item["outcome"]), ("done", "skipped"))
+
+    def test_post_records_when(self):
+        item = self.to_held()
+
+        self.assertIsNotNone(item["posted"])
+
+    def test_enqueue_after_done_clears_the_last_review(self):
         self.to_held()
         self.review.skip(KEY)
 
         item = self.review.enqueue(KEY, URL)
 
-        self.assertEqual((item["stage"], item["verdict"]), ("pending", None))
+        self.assertEqual((item["stage"], item["verdict"], item["outcome"], item["posted"]),
+                         ("pending", None, None, None))
 
 
 class RefusalTest(StoreCase):
@@ -117,7 +142,7 @@ class RefusalTest(StoreCase):
         self.review.enqueue(KEY, URL)
 
         with contextlib.suppress(overlord.StateError):
-            self.review.post(KEY, "COMMENT")
+            self.review.post(KEY, "COMMENT", None)
 
         self.assertEqual(self.review.item(KEY)["stage"], "pending")
 
@@ -129,6 +154,18 @@ class RereviewTest(StoreCase):
         item = self.review.rereview(KEY, "def", "/d/12b.md", "/r/12b.md")
 
         self.assertEqual((item["stage"], item["head"], item["session"]), ("running", "def", "review-12"))
+
+    def test_a_running_pr_goes_back_to_pending(self):
+        self.review.enqueue(KEY, URL)
+        self.review.start(KEY, **START)
+
+        self.assertEqual(self.review.rereview(KEY, None, None, None)["stage"], "pending")
+
+    def test_a_pending_pr_is_refused(self):
+        self.review.enqueue(KEY, URL)
+
+        with self.assertRaisesRegex(overlord.StateError, "it is pending"):
+            self.review.rereview(KEY, None, None, None)
 
     def test_without_head_goes_back_to_pending(self):
         self.to_held()

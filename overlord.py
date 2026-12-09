@@ -26,8 +26,8 @@ MIGRATIONS = [
     CREATE INDEX events_item ON events (workflow, item);
     CREATE TABLE review_items (
         key TEXT PRIMARY KEY, stage TEXT NOT NULL, url TEXT, title TEXT, base TEXT, head TEXT,
-        verdict TEXT, session TEXT, worktree TEXT, draft TEXT, report TEXT, stacked_on TEXT,
-        updated TEXT NOT NULL);
+        verdict TEXT, outcome TEXT, session TEXT, worktree TEXT, draft TEXT, report TEXT, review_url TEXT,
+        stacked_on TEXT, started TEXT, posted TEXT, updated TEXT NOT NULL);
     """,
 ]
 
@@ -35,7 +35,11 @@ REVIEW = "review"
 STAGES = ("pending", "running", "awaiting", "held", "done")
 EVENTS = ("APPROVE", "COMMENT", "REQUEST_CHANGES")
 CLOSE_OUTCOMES = ("merged", "closed")
-ITEM_FIELDS = ("url", "title", "base", "head", "verdict", "session", "worktree", "draft", "report", "stacked_on")
+ITEM_FIELDS = ("url", "title", "base", "head", "verdict", "outcome", "session", "worktree", "draft", "report",
+               "review_url", "stacked_on", "started", "posted")
+# What a fresh review starts without: everything from the last one but the PR's own facts.
+FRESH = {name: None for name in ("verdict", "outcome", "session", "worktree", "draft", "report", "review_url",
+                                 "stacked_on", "started", "posted")}
 
 
 class StateError(Exception):
@@ -117,7 +121,7 @@ TRANSITIONS = {
     "start": (("pending",), "running"),
     "collect": (("running",), "awaiting"),
     "post": (("awaiting",), "held"),
-    "skip": (("awaiting", "held"), "done"),
+    "skip": (("pending", "awaiting", "held"), "done"),
     "close": (("awaiting", "held"), "done"),
     "fail": (("running",), "done"),
 }
@@ -159,28 +163,27 @@ class Review:
                                                                                    if k != "updated"}, change)
 
     def enqueue(self, key: str, url: str) -> dict:
-        return self.move("enqueue", key, {"url": url, "verdict": None, "session": None, "worktree": None,
-                                          "draft": None, "report": None})
+        return self.move("enqueue", key, {**FRESH, "url": url})
 
     def start(self, key: str, **fields) -> dict:
-        return self.move("start", key, fields)
+        return self.move("start", key, {**fields, "started": now()})
 
     def collect(self, key: str, verdict: str, stacked_on: Optional[str]) -> dict:
         return self.move("collect", key, {"verdict": check_event(verdict), "stacked_on": stacked_on})
 
-    def post(self, key: str, event: str) -> dict:
-        return self.move("post", key, {"verdict": check_event(event)})
+    def post(self, key: str, event: str, review_url: Optional[str]) -> dict:
+        return self.move("post", key, {"verdict": check_event(event), "review_url": review_url, "posted": now()})
 
     def skip(self, key: str) -> dict:
-        return self.move("skip", key, {}, {"outcome": "skipped"})
+        return self.move("skip", key, {"outcome": "skipped"})
 
     def close(self, key: str, outcome: str) -> dict:
         if outcome not in CLOSE_OUTCOMES:
             raise StateError(f"close takes one of {', '.join(CLOSE_OUTCOMES)}, not {outcome!r}")
-        return self.move("close", key, {}, {"outcome": outcome})
+        return self.move("close", key, {"outcome": outcome})
 
     def fail(self, key: str, reason: str) -> dict:
-        return self.move("fail", key, {}, {"outcome": "failed", "reason": reason})
+        return self.move("fail", key, {"outcome": "failed"}, {"outcome": "failed", "reason": reason})
 
     def rereview(self, key: str, head: Optional[str], draft: Optional[str], report: Optional[str]) -> dict:
         """Held with a live pane and a new head: continue in that pane. Anything else: back to pending."""
@@ -188,16 +191,17 @@ class Review:
         if stage == "held" and head:
             if not (draft and report):
                 raise StateError("rereview of a held pane needs --head, --draft and --report")
-            return self.apply("rereview", key, "running", {"head": head, "draft": draft, "report": report})
-        if stage not in ("awaiting", "held", "done"):
-            raise StateError(f"rereview needs {key} awaiting, held or done; it is {stage}")
-        return self.apply("rereview", key, "pending", {"verdict": None, "session": None, "worktree": None,
-                                                       "draft": None, "report": None})
+            return self.apply("rereview", key, "running", {"head": head, "draft": draft, "report": report,
+                                                           "verdict": None, "started": now()})
+        if stage == "pending":
+            raise StateError(f"rereview needs {key} running, awaiting, held or done; it is pending")
+        return self.apply("rereview", key, "pending", FRESH)
 
-    def release(self, key: str) -> dict:
-        """Its session was killed and its checkout removed."""
+    def release(self, key: str, session: bool, worktree: bool) -> dict:
+        """Its session was killed, its checkout removed, or both when neither is named."""
         item = self.require(key)
-        return self.apply("release", key, item["stage"], {"session": None, "worktree": None})
+        gone = [name for name, named in (("session", session), ("worktree", worktree)) if named or not (session or worktree)]
+        return self.apply("release", key, item["stage"], {name: None for name in gone})
 
     def note(self, key: str, text: str) -> dict:
         self.require(key)
@@ -242,18 +246,22 @@ def parser() -> argparse.ArgumentParser:
     post = review.add_parser("post", help="awaiting -> held")
     post.add_argument("key")
     post.add_argument("event")
-    review.add_parser("skip", help="awaiting or held -> done").add_argument("key")
+    post.add_argument("--review-url")
+    review.add_parser("skip", help="pending, awaiting or held -> done").add_argument("key")
     close = review.add_parser("close", help="awaiting or held -> done, when the PR merges or closes")
     close.add_argument("key")
     close.add_argument("outcome")
     fail = review.add_parser("fail", help="running -> done, when a reviewer wrote no draft")
     fail.add_argument("key")
     fail.add_argument("reason")
-    rereview = review.add_parser("rereview", help="back to pending, or held -> running in the same pane")
+    rereview = review.add_parser("rereview", help="back to pending, or held -> running in the same pane with --head")
     rereview.add_argument("key")
     for name in ("head", "draft", "report"):
         rereview.add_argument(f"--{name}")
-    review.add_parser("release", help="the session and checkout are gone").add_argument("key")
+    release = review.add_parser("release", help="its session or checkout is gone (both unless one is named)")
+    release.add_argument("key")
+    release.add_argument("--session", action="store_true")
+    release.add_argument("--worktree", action="store_true")
     note = review.add_parser("note", help="record anything the commands don't cover")
     note.add_argument("key")
     note.add_argument("text")
@@ -281,7 +289,7 @@ def run(args: argparse.Namespace, state_dir: str) -> dict:
     if command == "collect":
         return review.collect(args.key, args.verdict, args.stacked_on)
     if command == "post":
-        return review.post(args.key, args.event)
+        return review.post(args.key, args.event, args.review_url)
     if command == "skip":
         return review.skip(args.key)
     if command == "close":
@@ -291,7 +299,7 @@ def run(args: argparse.Namespace, state_dir: str) -> dict:
     if command == "rereview":
         return review.rereview(args.key, args.head, args.draft, args.report)
     if command == "release":
-        return review.release(args.key)
+        return review.release(args.key, args.session, args.worktree)
     if command == "note":
         return review.note(args.key, args.text)
     if command == "get":

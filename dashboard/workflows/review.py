@@ -1,15 +1,15 @@
-"""Turn the review orchestrator's state file into the data the dashboard shows."""
+"""Turn the review rows in overlord's store into the data the dashboard shows."""
 from __future__ import annotations
 
 import datetime
 import json
 import os
 import re
+import sqlite3
 from typing import Callable, Optional
 from urllib.parse import urlparse
 
 DEFAULT_GITHUB_HOST = "https://github.com"
-EVENT_OF = {"approve": "APPROVE", "request-changes": "REQUEST_CHANGES", "comment": "COMMENT"}
 STAGES = ("awaiting", "running", "pending", "held")
 COUNTS = (("awaiting", "awaiting you", True), ("running", "running", False), ("pending", "pending", False), ("held", "posted, held", False))
 COLUMNS = ["stage", "verdict", "PR", "title", "inline", "head", "note", "", ""]
@@ -22,11 +22,22 @@ CONFIRM = {
 }
 
 DraftReader = Callable[[str], Optional[str]]
+INVESTIGATION = "investigation"
 
 
 def load_state(path: str) -> dict:
-    with open(path, encoding="utf-8") as handle:
-        return json.load(handle)
+    """The store's review rows and settings, read-only. No database yet means nothing tracked."""
+    if not os.path.exists(path):
+        return {"meta": {}, "items": []}
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    try:
+        meta = {row["key"]: json.loads(row["value"])
+                for row in db.execute("SELECT key, value FROM meta WHERE workflow = 'review'")}
+        items = [dict(row) for row in db.execute("SELECT * FROM review_items ORDER BY updated")]
+    finally:
+        db.close()
+    return {"meta": meta, "items": items}
 
 
 def read_text(path: str) -> Optional[str]:
@@ -65,24 +76,46 @@ def draft_facts(text: Optional[str]) -> tuple[Optional[str], Optional[int]]:
     return (event.group(1) if event else None), inline
 
 
-def _row(key: str, stage: str, entry: dict, head: Optional[str], verdict: Optional[str],
-         inline: Optional[int], github_host: str, posted: Optional[str] = None) -> dict:
-    repo, number = key.split("#")
-    draft = entry.get("draft")
+def in_stage(state: dict, stage: str) -> list[dict]:
+    return [item for item in state["items"] if item["stage"] == stage]
+
+
+def decision_order(awaiting: list[dict]) -> list[dict]:
+    """Oldest first, except that each PR is followed by the awaiting PRs stacked on it."""
+    keys = {item["key"] for item in awaiting}
+    stacked: dict[Optional[str], list] = {}
+    for item in awaiting:
+        base = item.get("stacked_on")
+        stacked.setdefault(base if base in keys else None, []).append(item)
+    ordered: list[dict] = []
+
+    def place(base: Optional[str]) -> None:
+        for item in stacked.get(base, []):
+            ordered.append(item)
+            place(item["key"])
+
+    place(None)
+    return ordered
+
+
+def _row(item: dict, read_draft: DraftReader, github_host: str) -> dict:
+    repo, number = item["key"].split("#")
+    draft = item.get("draft")
+    event, inline = draft_facts(read_draft(draft)) if draft and item["stage"] in ("awaiting", "held") else (None, None)
     return {
-        "key": key,
+        "key": item["key"],
         "repo": repo,
         "number": int(number) if number.isdigit() else number,
-        "url": pr_url(key, github_host),
-        "stage": stage,
-        "verdict": verdict,
-        "title": entry.get("title") or "",
+        "url": pr_url(item["key"], github_host),
+        "stage": item["stage"],
+        "verdict": item.get("verdict") or event,
+        "title": item.get("title") or "",
         "inline": inline,
-        "head": head,
-        "stacked_on": entry.get("stacked_on"),
-        "posted": posted,
-        "started": entry.get("started"),
-        "review_url": safe_review_url(entry.get("review_url"), github_host),
+        "head": item.get("head"),
+        "stacked_on": item.get("stacked_on"),
+        "posted": item.get("posted"),
+        "started": item.get("started"),
+        "review_url": safe_review_url(item.get("review_url"), github_host),
         "draft": os.path.basename(draft) if draft else None,
     }
 
@@ -90,59 +123,44 @@ def _row(key: str, stage: str, entry: dict, head: Optional[str], verdict: Option
 def build_rows(state: dict, read_draft: DraftReader = read_text,
                github_host: str = DEFAULT_GITHUB_HOST) -> list[dict]:
     """Every PR with something open, in the order the orchestrator reports them."""
-    reviewed = state.get("reviewed", {})
-    rows = []
-    for key in state.get("awaiting", []):
-        entry = reviewed.get(key, {})
-        event, inline = draft_facts(read_draft(entry["draft"])) if entry.get("draft") else (None, None)
-        rows.append(_row(key, "awaiting", entry, entry.get("head"), event, inline, github_host))
-    for key, run in state.get("running", {}).items():
-        rows.append(_row(key, "running", run, run.get("head"), None, None, github_host))
-    for item in state.get("pending", []):
-        rows.append(_row(item["key"], "pending", {}, None, None, None, github_host))
-    for key, hold in state.get("held", {}).items():
-        entry = reviewed.get(key, {})
-        _, inline = draft_facts(read_draft(entry["draft"])) if entry.get("draft") else (None, None)
-        decision = hold.get("decision")
-        rows.append(_row(key, "held", entry, hold.get("head"), EVENT_OF.get(decision, decision), inline, github_host,
-                         hold.get("posted")))
-    return rows
+    ordered = decision_order(in_stage(state, "awaiting")) + [
+        item for stage in ("running", "pending", "held") for item in in_stage(state, stage)]
+    return [_row(item, read_draft, github_host) for item in ordered]
 
 
-def past_reviews(state: dict, open_keys: set[str], github_host: str = DEFAULT_GITHUB_HOST) -> list[dict]:
+def past_reviews(state: dict, github_host: str = DEFAULT_GITHUB_HOST) -> list[dict]:
     """Reviews with nothing open any more, newest first."""
     past = []
-    for key, entry in state.get("reviewed", {}).items():
-        if key in open_keys:
+    for item in in_stage(state, "done"):
+        if item.get("outcome") == INVESTIGATION:
             continue
-        decision = entry.get("decision")
-        when = entry.get("merged") or entry.get("posted") or entry.get("skipped") or entry.get("at") or ""
-        outcome = "merged" if entry.get("merged") else "posted" if entry.get("posted") else "skipped" if entry.get("skipped") else ""
         past.append({
-            "key": key,
-            "url": pr_url(key, github_host),
-            "title": entry.get("title") or "",
-            "verdict": EVENT_OF.get(decision, decision),
-            "outcome": outcome,
-            "when": str(when),
+            "key": item["key"],
+            "url": pr_url(item["key"], github_host),
+            "title": item.get("title") or "",
+            "verdict": item.get("verdict"),
+            "outcome": item.get("outcome") or ("posted" if item.get("posted") else ""),
+            "when": item["updated"],
         })
-    return sorted(past, key=lambda item: item["when"], reverse=True)
+    return sorted(past, key=lambda entry: entry["when"], reverse=True)
 
 
 def investigations(state: dict) -> list[dict]:
-    """Open investigations: reviewer sessions looking into something other than a single PR, newest first."""
+    """Investigations whose session is still open: reviewer sessions looking into more than one PR, newest first."""
     rows = []
-    for key, entry in state.get("investigations", {}).items():
-        report = entry.get("report")
+    for item in in_stage(state, "done"):
+        if item.get("outcome") != INVESTIGATION or not item.get("session"):
+            continue
+        report = item.get("report")
         rows.append({
-            "key": key,
-            "title": entry.get("title") or "",
-            "session": entry.get("session"),
-            "head": entry.get("head"),
-            "at": str(entry.get("at") or ""),
+            "key": item["key"],
+            "title": item.get("title") or "",
+            "session": item["session"],
+            "head": item.get("head"),
+            "at": item["updated"],
             "report": os.path.basename(report) if report else None,
         })
-    return sorted(rows, key=lambda item: item["at"], reverse=True)
+    return sorted(rows, key=lambda entry: entry["at"], reverse=True)
 
 
 def snapshot(state: dict, generated: str, read_draft: DraftReader = read_text,
@@ -153,7 +171,7 @@ def snapshot(state: dict, generated: str, read_draft: DraftReader = read_text,
         "generated": generated,
         "counts": {stage: sum(1 for row in rows if row["stage"] == stage) for stage in STAGES},
         "rows": rows,
-        "past": past_reviews(state, {row["key"] for row in rows}, github_host),
+        "past": past_reviews(state, github_host),
         "investigations": investigations(state),
     }
 
@@ -268,26 +286,26 @@ def layout(data: dict) -> dict:
 
 
 class Review:
-    """The review workflow: the tuios review orchestrator's state file and its drafts."""
+    """The review workflow: its rows in overlord's store and the reviewers' drafts."""
 
     id = "review"
     title = "PR reviews"
     commands = COMMANDS
 
-    def __init__(self, state_path: str, drafts_dir: str, github_host: str):
-        self.state_path = state_path
+    def __init__(self, db_path: str, drafts_dir: str, github_host: str):
+        self.db_path = db_path
         self.files = {"drafts": drafts_dir}
         self.github_host = github_host
 
     def load(self) -> dict:
-        return load_state(self.state_path)
+        return load_state(self.db_path)
 
     def pane(self, state: dict):
-        return state.get("pane")
+        return state["meta"].get("pane")
 
     def command_keys(self, state: dict) -> set:
         """PRs a rereview or skip may name: those with a decision open or a session held."""
-        return set(state.get("awaiting", [])) | set(state.get("held", {}))
+        return {item["key"] for item in state["items"] if item["stage"] in ("awaiting", "held")}
 
     def view(self, state: dict) -> dict:
         return layout(snapshot(state, iso_now(), github_host=self.github_host))

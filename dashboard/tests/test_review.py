@@ -1,9 +1,14 @@
 import os
 import sys
+import tempfile
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DASHBOARD_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, DASHBOARD_DIR)
+sys.path.insert(0, os.path.dirname(DASHBOARD_DIR))
+
+import overlord  # noqa: E402
 
 from workflows import review as reviews  # noqa: E402
 
@@ -34,35 +39,49 @@ class DraftFactsTest(unittest.TestCase):
         self.assertEqual(reviews.draft_facts(None), (None, None))
 
 
+def item(number, stage, **fields):
+    return {"key": f"{REPO}#{number}", "stage": stage, "updated": "2026-01-01T00:00:00Z", **fields}
+
+
+def state_of(*items):
+    return {"meta": {}, "items": list(items)}
+
+
 class BuildRowsTest(unittest.TestCase):
     def test_stages_come_out_in_report_order(self):
-        state = {
-            "awaiting": [f"{REPO}#1"],
-            "running": {f"{REPO}#2": {"head": SHA_A}},
-            "pending": [{"key": f"{REPO}#3", "url": "u"}],
-            "held": {f"{REPO}#4": {"decision": "approve", "head": SHA_A}},
-            "reviewed": {f"{REPO}#1": {"head": SHA_A}, f"{REPO}#4": {"head": SHA_A}},
-        }
+        state = state_of(item(4, "held"), item(3, "pending"), item(2, "running"), item(1, "awaiting"))
+
         stages = [row["stage"] for row in reviews.build_rows(state, no_draft)]
+
         self.assertEqual(stages, ["awaiting", "running", "pending", "held"])
 
-    def test_awaiting_verdict_is_the_drafts_event(self):
-        state = {"awaiting": [f"{REPO}#1"], "reviewed": {f"{REPO}#1": {"head": SHA_A, "draft": "/d/x.md"}}}
+    def test_awaiting_without_a_recorded_verdict_shows_the_drafts_event(self):
+        state = state_of(item(1, "awaiting", draft="/d/x.md"))
+
         row = reviews.build_rows(state, lambda _path: DRAFT_TWO_INLINE)[0]
+
         self.assertEqual(row["verdict"], "REQUEST_CHANGES")
 
-    def test_held_verdict_is_the_decision_posted_not_the_drafts_event(self):
-        state = {
-            "held": {f"{REPO}#1": {"decision": "approve", "head": SHA_A}},
-            "reviewed": {f"{REPO}#1": {"head": SHA_A, "draft": "/d/x.md"}},
-        }
+    def test_held_verdict_is_the_event_posted_not_the_drafts(self):
+        state = state_of(item(1, "held", verdict="APPROVE", draft="/d/x.md"))
+
         row = reviews.build_rows(state, lambda _path: DRAFT_TWO_INLINE)[0]
+
         self.assertEqual(row["verdict"], "APPROVE")
 
     def test_draft_is_exposed_by_bare_name_only(self):
-        state = {"awaiting": [f"{REPO}#1"], "reviewed": {f"{REPO}#1": {"draft": "/Users/someone/drafts/x.md"}}}
+        state = state_of(item(1, "awaiting", draft="/Users/someone/drafts/x.md"))
+
         row = reviews.build_rows(state, no_draft)[0]
+
         self.assertEqual(row["draft"], "x.md")
+
+    def test_a_base_is_shown_before_the_pr_stacked_on_it(self):
+        state = state_of(item(2, "awaiting", stacked_on=f"{REPO}#3"), item(1, "awaiting"), item(3, "awaiting"))
+
+        numbers = [row["number"] for row in reviews.build_rows(state, no_draft)]
+
+        self.assertEqual(numbers, [1, 3, 2])
 
 
 class PrUrlTest(unittest.TestCase):
@@ -91,45 +110,69 @@ class SafeReviewUrlTest(unittest.TestCase):
         self.assertIsNone(reviews.safe_review_url(["x"], HOST))
 
     def test_build_rows_drops_an_unsafe_review_url(self):
-        state = {"held": {f"{REPO}#1": {"decision": "approve"}},
-                 "reviewed": {f"{REPO}#1": {"review_url": "javascript:alert(1)"}}}
+        state = state_of(item(1, "held", review_url="javascript:alert(1)"))
         row = reviews.build_rows(state, no_draft, HOST)[0]
         self.assertIsNone(row["review_url"])
 
 
 class InvestigationsTest(unittest.TestCase):
     def setUp(self):
-        self.state = {"investigations": {
-            f"{REPO}#7-stack": {"session": "s1", "title": "older", "at": "2026-01-01T00:00:00Z",
-                                "report": "/Users/someone/drafts/a.report.md"},
-            f"{REPO}#8-stack": {"session": "s2", "title": "newer", "at": "2026-02-01T00:00:00Z"},
-        }}
+        self.state = state_of(
+            item("7-stack", "done", outcome="investigation", session="s1", title="older",
+                 report="/Users/someone/drafts/a.report.md"),
+            {**item("8-stack", "done", outcome="investigation", session="s2", title="newer"),
+             "updated": "2026-02-01T00:00:00Z"},
+        )
 
     def test_newest_comes_first(self):
-        titles = [item["title"] for item in reviews.investigations(self.state)]
+        titles = [entry["title"] for entry in reviews.investigations(self.state)]
+
         self.assertEqual(titles, ["newer", "older"])
 
     def test_report_is_exposed_by_bare_name_only(self):
         older = reviews.investigations(self.state)[1]
+
         self.assertEqual(older["report"], "a.report.md")
 
-    def test_snapshot_carries_them(self):
+    def test_they_are_not_open_rows(self):
         data = reviews.snapshot(self.state, "now", no_draft, HOST)
-        self.assertEqual(len(data["investigations"]), 2)
 
-    def test_investigations_are_not_open_rows(self):
-        data = reviews.snapshot(self.state, "now", no_draft, HOST)
         self.assertEqual(data["rows"], [])
 
+    def test_they_are_not_past_reviews(self):
+        data = reviews.snapshot(self.state, "now", no_draft, HOST)
 
-class SnapshotTest(unittest.TestCase):
-    def test_past_reviews_leave_out_open_prs(self):
-        state = {
-            "held": {f"{REPO}#1": {"decision": "comment", "head": SHA_A}},
-            "reviewed": {f"{REPO}#1": {}, f"{REPO}#9": {"posted": "2026-01-01T00:00:00Z", "decision": "approve"}},
-        }
+        self.assertEqual(data["past"], [])
+
+
+class PastReviewsTest(unittest.TestCase):
+    def test_only_done_prs_are_listed(self):
+        state = state_of(item(1, "held"), item(9, "done", posted="2026-01-01T00:00:00Z", verdict="APPROVE"))
+
         past = reviews.snapshot(state, "now", no_draft)["past"]
-        self.assertEqual([item["key"] for item in past], [f"{REPO}#9"])
+
+        self.assertEqual([entry["key"] for entry in past], [f"{REPO}#9"])
+
+    def test_a_posted_review_closed_without_an_outcome_reads_posted(self):
+        state = state_of(item(9, "done", posted="2026-01-01T00:00:00Z"))
+
+        self.assertEqual(reviews.past_reviews(state)[0]["outcome"], "posted")
+
+
+class LoadStateTest(unittest.TestCase):
+    def test_no_database_means_nothing_tracked(self):
+        self.assertEqual(reviews.load_state("/nonexistent/overlord.db"), {"meta": {}, "items": []})
+
+    def test_reads_what_the_cli_wrote(self):
+        with tempfile.TemporaryDirectory() as state_dir:
+            store = overlord.Store(overlord.connect(state_dir), overlord.REVIEW, state_dir)
+            overlord.Review(store).enqueue(f"{REPO}#1", "u")
+            store.set_meta("pane", {"session": "reviews"})
+            store.db.close()
+
+            state = reviews.load_state(os.path.join(state_dir, overlord.DB_NAME))
+
+        self.assertEqual((state["items"][0]["stage"], state["meta"]["pane"]), ("pending", {"session": "reviews"}))
 
 
 if __name__ == "__main__":

@@ -213,7 +213,7 @@ def main():
     for key, value in load_env(ENV_PATH).items():
         os.environ.setdefault(key, value)
     review = Review(
-        setting("REVIEW_STATE", os.path.join(STATE_DIR, "review", "tuios.json")),
+        setting("OVERLORD_DB", os.path.join(STATE_DIR, "overlord.db")),
         setting("REVIEW_DRAFTS", os.path.join(STATE_DIR, "review", "drafts")),
         setting("GITHUB_HOST", DEFAULT_GITHUB_HOST).rstrip("/"),
     )

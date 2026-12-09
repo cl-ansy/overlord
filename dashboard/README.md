@@ -2,7 +2,7 @@
 
 A local page for the workflows the orchestrator agents run. `/` shows a card per workflow; each has its own page at `/w/<id>/`. The first is PR review: what is awaiting a decision, what is running, what has been posted, and open investigations.
 
-It reads each workflow's state file on every load and never writes to it. It can send a workflow's own commands to its agent pane with `tuios queue`, as if you had typed them there; for review that is `tick`, `rereview <pr>` and `skip <pr>`. Decisions that post to GitHub stay in the pane.
+It reads each workflow's state on every load and never writes to it: review's comes from overlord's store, opened read-only. It can send a workflow's own commands to its agent pane with `tuios queue`, as if you had typed them there; for review that is `tick`, `rereview <pr>` and `skip <pr>`. Decisions that post to GitHub stay in the pane.
 
 ## Run
 
@@ -18,13 +18,13 @@ Settings come from the environment, or from `dashboard/.env` (gitignored; copy `
 | --- | --- | --- |
 | `GITHUB_HOST` | `https://github.com` | GitHub web host PR links point at, for GitHub Enterprise |
 | `PORT` | `8787` | Port to listen on |
-| `REVIEW_STATE` | `state/review/tuios.json` | The review orchestrator's state file |
+| `OVERLORD_DB` | `state/overlord.db` | overlord's store |
 | `REVIEW_DRAFTS` | `state/review/drafts` | Folder the draft and report links read from |
 | `DASHBOARD_LOG` | `state/dashboard/commands.jsonl` | Every command sent or refused |
 
 ## What it shows
 
-Only what the state file says. The dashboard never talks to GitHub; PR and review links open in your browser, and checking whether a PR moved or merged is the orchestrator's job on its next tick.
+Only what the state says. The dashboard never talks to GitHub; PR and review links open in your browser, and checking whether a PR moved or merged is the orchestrator's job on its next tick.
 
 ## Safety
 
@@ -35,7 +35,7 @@ Only what the state file says. The dashboard never talks to GitHub; PR and revie
 - File routes serve `.md` files directly inside a folder the workflow declares, as plain text.
 - A strict Content-Security-Policy: no inline script, no framing.
 - Known, not fixed: tuios types a queued message after whatever is half-typed in the target pane's input box and submits both. That happens with any queued message, not only the dashboard's.
-- Text from the state file and drafts is written to the page as text, never as HTML. A review link is kept only when it is https on the configured GitHub host.
+- Text from the state and drafts is written to the page as text, never as HTML. A review link is kept only when it is https on the configured GitHub host.
 
 ## Layout
 

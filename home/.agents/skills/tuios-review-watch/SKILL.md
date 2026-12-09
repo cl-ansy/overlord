@@ -20,7 +20,7 @@ Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b /                    jump to a review's session (reviews are filed under the review space in the sidebar)
 
 One PR without the manager, from a claude pane in tuios:  /tuios-review org/repo#n
-Drafts land in ~/Code/overlord/state/review/drafts/. State is ~/Code/overlord/state/review/tuios.json.
+Drafts land in ~/Code/overlord/state/review/drafts/. State: overlord review show.
 ```
 
 The agent definition is `~/.claude/agents/tuios-review-orchestrator.md`; the reviewer prompt and the draft and posting rules are under `~/.agents/skills/tuios-review/references/`.
