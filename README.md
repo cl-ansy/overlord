@@ -12,6 +12,9 @@ overlord/
 ├── local/                     # Files links.local.sh needs (gitignored)
 ├── docs/                      # tuios orchestration notes, adding a workflow
 ├── dashboard/                 # Local workflow dashboard (not linked into $HOME)
+├── overlord.py                # Workflow state CLI, on PATH as `overlord`
+├── tests/                     # Tests for overlord.py
+├── state/                     # overlord.db and per-workflow exports (gitignored)
 └── home/                      # Mirrors $HOME 1:1
     ├── AGENTS.md              # Global standards and voice (agent-neutral)
     ├── .agents/               # Agent-neutral config
@@ -52,6 +55,10 @@ Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is saf
 - Put work-specific values in `~/.claude/context/` (see [Private context](#private-context))
 - Add `.md` files to `home/.claude/agents/` for Claude subagents
 - Use `$ARGUMENTS` in a skill to capture what's typed after the name
+
+## State
+
+`overlord.py` keeps workflow state in `state/overlord.db` (SQLite, WAL), so agents change it through commands that check each transition instead of rewriting a JSON file. `links.sh` puts it on PATH as `~/.local/bin/overlord`. Every change is also appended to `state/<workflow>/events.jsonl`. `overlord review --help` lists the review commands. Run the tests with `python3 -m unittest discover -s tests`.
 
 ## Dashboard
 

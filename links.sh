@@ -2,15 +2,16 @@
 # Symlink everything under home/ into $HOME at the same relative path.
 #
 # Directories in MERGE_DIRS are shared with other tools (Claude Code writes
-# session state into ~/.claude, ~/.config belongs to many programs), so their
-# children are linked individually instead of the directory itself.
+# session state into ~/.claude, ~/.config and ~/.local/bin belong to many
+# programs), so their children are linked individually instead of the directory
+# itself. Names match at any depth.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOME_SRC="$REPO_DIR/home"
 BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
 
-MERGE_DIRS=(".claude" ".config")
+MERGE_DIRS=(".claude" ".config" ".local" "bin")
 
 # Files (relative to $HOME) to skip instead of link. links.local.sh, if present,
 # can add to this and define post_link() to handle them.
