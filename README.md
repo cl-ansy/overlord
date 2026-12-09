@@ -10,7 +10,7 @@ overlord/
 ├── links.sh                   # Mirrors home/ into $HOME
 ├── links.local.sh             # Optional per-machine overrides (gitignored)
 ├── local/                     # Files links.local.sh needs (gitignored)
-├── docs/                      # tuios orchestration design and verification notes
+├── docs/                      # tuios orchestration notes, adding a workflow
 ├── dashboard/                 # Local workflow dashboard (not linked into $HOME)
 └── home/                      # Mirrors $HOME 1:1
     ├── AGENTS.md              # Global standards and voice (agent-neutral)
@@ -55,7 +55,7 @@ Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is saf
 
 ## Dashboard
 
-`dashboard/` is a local page showing the workflows the orchestrators run, starting with PR review. It is a program, not config, so `links.sh` leaves it alone. Start it with `python3 ~/Code/overlord/dashboard/server.py` and open http://127.0.0.1:8787/. See [dashboard/README.md](dashboard/README.md).
+`dashboard/` is a local page showing the workflows the orchestrators run, starting with PR review. It is a program, not config, so `links.sh` leaves it alone. Start it with `python3 ~/Code/overlord/dashboard/server.py` and open http://127.0.0.1:8787/. See [dashboard/README.md](dashboard/README.md), and [docs/workflows.md](docs/workflows.md) for adding a workflow.
 
 ## Agents
 
@@ -140,7 +140,7 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 **Explicit commands** (forge, ship, spec, debug, refactor, test, triage, standup, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
-**tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same reviews and ticket work with every worker in a visible [tuios](https://tuios.dev) pane and decisions in its Inbox, instead of background subagents and chat go-aheads. The watch and the ticket manager are agents started inside a pane (`claude --agent tuios-review-orchestrator`, `claude --agent tuios-work-orchestrator`); the skills of the same name print how. They share `tuios-review/references/` for the reviewer prompt and the draft and posting rules. tuios itself is configured from the dotfiles repo (`~/.config/tuios`); the sandbox needs the daemon socket allowed (`sandbox.network.allowUnixSockets`), which is machine-local. See `docs/tuios-orchestration.md`.
+**tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same reviews and ticket work with every worker in a visible [tuios](https://tuios.dev) pane and decisions in its Inbox, instead of background subagents and chat go-aheads. The watch and the ticket manager are agents started inside a pane (`claude --agent tuios-review-orchestrator status`, `claude --agent tuios-work-orchestrator`); the skills of the same name print how. They share `tuios-review/references/` for the reviewer prompt and the draft and posting rules. tuios itself is configured from the dotfiles repo (`~/.config/tuios`); the sandbox needs the daemon socket allowed (`sandbox.network.allowUnixSockets`), which is machine-local. See `docs/tuios-orchestration.md`.
 
 Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
 
