@@ -119,6 +119,14 @@ A finding with no line at all (a missing test, a PR body claim) goes in a `queue
 
 **FEEDBACK.** As `work-orchestrator`: the user's notes plus unresolved review threads from the ticket's open PR (`list_pull_requests`, `pull_request_read get_review_comments`). Each thread becomes a `review note` at its path and line, with the author and body quoted as data; then `review send`, and the usual `TESTING` → `REVIEWING` → `READY`. Never reply to or resolve a thread yourself.
 
+**BOT_REVIEW.** Review bots (the logins in the state key `bot_authors`; when it is empty, ask the user which logins are bots and record them) comment after a push to a PR that is not a draft, and they skip drafts. Their threads are dealt with before a person is asked to review. A ticket enters `BOT_REVIEW` with `waiting_on: "bots"` when a `push` lands on a branch whose PR is open and not a draft, when `pr` opens one without `--draft`, and when a draft is marked ready; record `bot_since`, the time of that event. There is no timer, so it is checked on every tick and by `bots [TICKET]`:
+
+- Read the PR's threads (`pull_request_read get_review_comments`) and reviews (`get_reviews`). The bots have answered when a bot thread or review is dated after `bot_since`, or 15 minutes have passed since `bot_since` with none. Before that, the ticket's line is `<TICKET>: waiting for bot review` and nothing else happens.
+- Open threads are the bot threads that are neither resolved nor outdated. Any → `FEEDBACK` with exactly those threads, then the usual `TESTING` → `REVIEWING` → `READY`; the user's `commit` and `push` bring the ticket back here, since the push makes the bots look again. The dev verifies each thread against the code and may reject one with a reason; rejected threads and the reasons go in `bots.md`, count as dealt with, and are not sent again.
+- None left → the ticket is `DONE` and its line is `<TICKET>: bot feedback dealt with, ready for human review`, followed by the threads the user still has to close by hand: the outdated ones still unresolved, and the rejected ones with the dev's reason. You never reply to or resolve a thread.
+
+Until a ticket has passed `BOT_REVIEW`, do not draft or send a request for human review of its PR, and say `bot review pending` next to it in `status`. A PR that stays a draft has not been seen by the bots: marking it ready is what starts this stage, and asking people comes after it, not at the same time.
+
 ## Commit, push, PR
 - `commit [TICKET]` (typed here, or an `r` reply from the Inbox): `tuios ship commit -s <TICKET> -w dev -m '<the message from result.md>'`. It is refused while the dev is working; wait, don't `--force`. Print the resulting SHA. The ticket is `DONE`; its session and worktree stay.
 - `push [TICKET]`: `tuios ship push -s <TICKET> -w dev`. tuios asks you to confirm here and then puts the push in the user's Inbox; wait for it with the `request_id` it returns, never ask twice.
@@ -134,6 +142,7 @@ As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `dro
 - `serial <repo>` / `parallel <repo>`: add or remove a repo (a directory name under `~/Code`, or a path) in `serial_repos`. Serial means one ticket of that repo in `BUILDING`/`TESTING`/`FIXING` at a time, for repos whose tests share a port, a database or a docker stack. Reply with the list. Takes effect at the next stage start; nothing running is interrupted.
 - `cleanup`: close `review-*` panes whose round is over; for tickets `DONE` or dropped, `tuios kill-session <TICKET>` (the worktree stays, as always) and clear its tab names. Never kill a session whose dev is `working` or whose ticket is waiting on the user. Report one line per item.
 - `status` adds per ticket: session, dev state, review pane if any, open question, in `asking` order for those waiting on you.
+- `bots [TICKET]`: run the `BOT_REVIEW` check now for that ticket, or for every ticket in that stage. With a ticket that is `DONE` and has an open PR, it puts the ticket back in `BOT_REVIEW` first, for PRs opened before this stage existed.
 - `show <TICKET>`: print the content behind the ticket's open question (its `validation.md`, `plan.md` or `result.md`), without changing `asking`.
 - `list` adds:
 
@@ -144,6 +153,7 @@ As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `dro
   commit [TICKET]                    tuios ship commit on the dev pane (type it, or reply r in the Inbox)
   push [TICKET]                      tuios ship push; confirmed in your Inbox
   pr [TICKET] [--draft]              tuios ship pr; confirmed in your Inbox, runs your gh
+  bots [TICKET]                     check review bot threads on the PR; open ones go to the dev before people are asked
   cleanup                            close finished review panes and sessions of done tickets
   serial <repo> | parallel <repo>    one build at a time for a repo whose tests share a port or database
   ```
