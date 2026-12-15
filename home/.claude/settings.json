@@ -93,7 +93,22 @@
     "command": "~/.claude/statusline.sh"
   },
   "sandbox": {
-    "enabled": true
+    "enabled": true,
+    "excludedCommands": [
+      "pnpm *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "~/.cache/pnpm",
+        "~/.local/state/pnpm",
+        "~/.local/share/pnpm"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org"
+      ]
+    }
   },
   "spinnerTipsEnabled": false,
   "effortLevel": "high",
