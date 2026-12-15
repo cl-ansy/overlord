@@ -1,59 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "agentPushNotifEnabled": true,
+  "cleanupPeriodDays": 30,
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
   "attribution": {
     "commit": "",
     "pr": "",
     "sessionUrl": false
   },
-  "cleanupPeriodDays": 30,
-  "effortLevel": "high",
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
-  },
-  "hooks": {
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "async": true,
-            "command": "~/.claude/notify.sh",
-            "type": "command"
-          }
-        ],
-        "matcher": ""
-      }
-    ],
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "command": "~/.claude/git-guard.sh",
-            "timeout": 5,
-            "type": "command"
-          }
-        ],
-        "matcher": "Bash"
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "command": "echo 'Context was compacted. Key rules: never commit/push/PR unless asked, run lint and tests before done, no backwards-compat shims.'",
-            "type": "command"
-          }
-        ],
-        "matcher": "compact"
-      }
-    ]
-  },
-  "inputNeededNotifEnabled": true,
-  "model": "fable",
   "permissions": {
-    "additionalDirectories": [
-      "~/Code"
-    ],
     "allow": [
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -72,6 +28,12 @@
       "Bash(bun run test *)",
       "Bash(find *)"
     ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)"
+    ],
     "ask": [
       "Bash(curl *)",
       "Bash(git push *)",
@@ -81,28 +43,66 @@
       "Bash(bun publish *)"
     ],
     "defaultMode": "auto",
-    "deny": [
-      "Read(**/.env)",
-      "Read(**/.env.local)",
-      "Read(**/.env.*.local)",
-      "Read(**/.env.production)"
+    "additionalDirectories": [
+      "~/Code"
     ]
+  },
+  "model": "opus",
+  "skillOverrides": {
+    "ship-local": "off"
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/notify.sh",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/git-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Context was compacted. Key rules: never commit/push/PR unless asked, run lint and tests before done, no backwards-compat shims.'"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh"
   },
   "sandbox": {
     "enabled": true
   },
-  "showTurnDuration": true,
-  "skillOverrides": {
-    "ship-local": "off"
-  },
-  "skipWorkflowUsageWarning": true,
   "spinnerTipsEnabled": false,
-  "statusLine": {
-    "command": "~/.claude/statusline.sh",
-    "type": "command"
-  },
-  "teammateMode": "tmux",
-  "theme": "dark-ansi",
+  "effortLevel": "high",
   "tui": "fullscreen",
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark-ansi",
+  "showTurnDuration": true,
+  "teammateMode": "tmux",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
   "voiceEnabled": false
 }
