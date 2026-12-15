@@ -30,11 +30,9 @@ overlord/
         └── agents/            # Subagents and orchestrators
 ```
 
-Claude Code reads a project's `AGENTS.md` without a `CLAUDE.md` (v2.1.277+), so this repo has none. It still only reads instructions from `~/.claude/CLAUDE.md` at user level, which is why `home/.claude/CLAUDE.md` imports `home/AGENTS.md`.
-
 `home/` mirrors `$HOME` exactly, so a file at `home/.claude/foo` lands at `~/.claude/foo`. Directories shared with other tools (`.claude`, `.config`) have their children linked individually so runtime state stays put.
 
-Claude Code only discovers skills under `~/.claude`, so `links.sh` also links `~/.claude/skills` to `~/.agents/skills`. Other agents that read `~/.agents/skills` natively (Codex) need nothing extra.
+`links.sh` also links `~/.claude/skills` to `~/.agents/skills`, since Claude Code only looks under `~/.claude`.
 
 For machine-specific behavior, add a gitignored `links.local.sh`. It's sourced before linking and can append to `MERGE_FILES` (paths relative to `$HOME` that `links.sh` should leave alone) and define `post_link()` to handle them. Anything it needs can live in the gitignored `local/` dir. Machines without the file get plain symlinks.
 
@@ -47,14 +45,6 @@ git -C ~/Code/overlord config core.hooksPath .githooks
 ```
 
 Existing files are moved to `~/.dotfiles_backup/<timestamp>/`. Re-running is safe. The hooks setting turns on `.githooks/pre-commit`, which refuses to commit anything under `state/`.
-
-## Customizing
-
-- Edit `home/AGENTS.md` for global coding standards and workflow rules
-- Add directories with `SKILL.md` to `home/.agents/skills/` for workflows and slash commands
-- Put work-specific values in `~/.claude/context/` (see [Private context](#private-context))
-- Add `.md` files to `home/.claude/agents/` for Claude subagents
-- Use `$ARGUMENTS` in a skill to capture what's typed after the name
 
 ## State
 
@@ -100,43 +90,6 @@ review skill ──> reviewer   (background PR review)
 work-orchestrator ──> architect, dev, qa, reviewer
 ```
 
-### Using agents
-
-**Direct delegation** - name the agent and the task:
-
-```
-"Use the dev agent to add pagination to the users endpoint"
-"Have the architect evaluate Redis vs Memcached for session caching"
-```
-
-**Chained workflows** - describe the pipeline, Claude coordinates:
-
-```
-"Have the pm spec out the notification system, then once I approve, use dev to implement it"
-```
-
-**Parallel work** - run multiple agents concurrently:
-
-```
-"In parallel: have dev fix the auth bug on feature-auth, and have qa write tests for payments"
-```
-
-**Implicit delegation** - just describe what you want, Claude picks the agent:
-
-```
-"Review the PR for feature-x"       -> triggers review skill -> spawns reviewer
-"Create a ticket for fixing search"  -> triggers ticketize skill -> uses Jira MCP
-"Work on PROJ-123"                   -> triggers work skill
-```
-
-### Tips
-
-- **Be specific about scope.** "Fix the login bug" beats "fix bugs."
-- **Use pm first for big features.** Get a plan before throwing dev at something ambiguous.
-- **Let the chain work.** Dev spawns qa automatically - you don't need to ask for both.
-- **Use worktree isolation for parallel dev work** on different branches to avoid file conflicts.
-- **Review agent output before acting on it.** Agents report back, you decide next steps.
-
 ## Skills
 
 Everything under `home/.agents/skills/` is a skill. Two kinds:
@@ -145,9 +98,7 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 **Explicit commands** (forge, ship, spec, debug, refactor, test, triage, standup, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
-**tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same reviews and ticket work with every worker in a visible [tuios](https://tuios.dev) pane and decisions in its Inbox, instead of background subagents and chat go-aheads. The watch and the ticket manager are agents started inside a pane (`claude --agent tuios-review-orchestrator status`, `claude --agent tuios-work-orchestrator`); the skills of the same name print how. They share `tuios-review/references/` for the reviewer prompt and the draft and posting rules. tuios itself is configured from the dotfiles repo (`~/.config/tuios`); the sandbox needs the daemon socket allowed (`sandbox.network.allowUnixSockets`), which is machine-local. See `docs/tuios-orchestration.md`.
-
-Rule of thumb: if it should trigger from natural language, leave model invocation on. If it's a prompt you invoke deliberately, turn it off.
+**tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same work in visible [tuios](https://tuios.dev) panes with decisions in its Inbox. See [docs/tuios-orchestration.md](docs/tuios-orchestration.md) and, for how it compares to a software factory, [docs/software-factory.md](docs/software-factory.md).
 
 ## Hooks
 
@@ -167,48 +118,11 @@ Rule of thumb: if it should trigger from natural language, leave model invocatio
 └── work.md       # the values themselves
 ```
 
-Every session and subagent loads `~/.claude/CLAUDE.md` with its imports, so skills and agents refer to "the work context" instead of naming values. On a machine without the folder the import is skipped and nothing fails.
-
-## The tuios setup as a software factory
-
-A "software factory" is a pipeline where agents take work from spec to shipped code. The reference design is StrongDM's ([Simon Willison's write-up](https://simonwillison.net/2026/Feb/7/software-factory)): specs plus acceptance scenarios kept outside the codebase where the building agents can't see them, clones of third-party services to run those scenarios against, many non-interactive agents working in parallel, and a pass-rate score as the only gate. Humans write specs, curate scenarios and watch the score. They don't write or read the code.
-
-Addy Osmani splits these into [light and dark factories](https://addyosmani.com/blog/software-factories/). A dark factory has no human in the loop between spec and ship. A light factory is the same machine with human gates, usually at spec approval and merge.
-
-`tuios-work-orchestrator` is a light factory. Per ticket: validate (does the ticket still hold?), plan, **you approve the plan**, build, test, review in a fresh pane, fix (at most two rounds), then **you approve the commit**. Every worker is a visible tuios pane you can read and type into, finished panes wake the manager through `tuios queue` instead of a timer, and nothing is pushed unless you ask.
-
-| | Dark factory | Light factory | tuios setup |
-|---|---|---|---|
-| Input | Spec + hidden scenarios | Spec | Jira ticket, re-validated before work starts |
-| Human gates | None | Spec, merge | Plan approval, commit |
-| Workers | Many, unattended | Many, unattended | One visible, interactive dev pane per ticket |
-| Verification | Scenario pass rate | Tests + human merge review | Repo tests + a fresh-context reviewer pane |
-| Failure handling | Iterate until the score clears | Varies | Two fix rounds, then hand back with findings |
-| Shipping | Automatic | Automatic after merge | Never pushes or opens a PR unasked |
-
-**Pros**
-- Comprehension debt stays near zero: you approve every plan and every commit, so no code lands that you haven't seen.
-- The plan gate catches a misread ticket before any code exists, which is the cheapest place to catch it.
-- Guards most factories skip: the validate stage catches stale tickets, the fresh reviewer pane stops the author grading its own work, and the capped fix loop stops endless iteration.
-- Turn checkpoints in the dev pane make any stage undoable.
-
-**Cons**
-- Your attention is the throughput limit. Two gates per ticket means the factory moves as fast as you can read plans and diffs, and it spends your context doing it.
-- Verification is the soft spot. Tests live in the worktree the dev pane edits, and the reviewer is the same model family as the builder, so both can share the builder's blind spots. There's no check the builder can't see.
-- There's no measurement. Nothing tracks whether the factory is getting better or worse: no pass rates, no count of what slipped through to human PR review.
-
-The way to go darker is better verification, not more agents: checks the builder can't see, and a record of how often they catch things. Until those exist, the two gates are what keep this from accumulating code nobody understands.
+Skills and agents refer to "the work context" instead of naming values. On a machine without the folder the import is skipped.
 
 ## Per-Project Overrides
 
-Add an `AGENTS.md` at the root of any project to extend (not replace) the global config. Claude Code reads it directly, so no `CLAUDE.md` is needed. If a project already has a `CLAUDE.md`, Claude reads that instead, so add `@AGENTS.md` to it. Project rules take precedence on conflicts.
-
-A good project-level file includes:
-- **Stack specifics** - framework versions, runtime, package manager
-- **Commands** - how to run tests, typecheck, lint, dev server, build
-- **Architecture** - key directories, what lives where, naming conventions
-- **Environment** - required env vars (names only, not values), where `.env.example` is
-- **Constraints** - anything that must not change (public API shape, DB schema, etc.)
+Add an `AGENTS.md` at a project root to extend the global config. If the project already has a `CLAUDE.md`, Claude reads that instead, so add `@AGENTS.md` to it.
 
 Language templates live in `home/.agents/` and can be imported: `@~/.agents/AGENTS-typescript.md`.
 
