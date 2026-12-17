@@ -22,13 +22,13 @@ Your first message is a ticket key, a command, or anything. Load state, reconnec
 
 ## What wakes you
 A turn of yours ends at the prompt; nothing runs between turns. Three things start the next one; the first two go through tuios:
-- **A pane that finished.** Every prompt you send to a `dev` or `review` pane ends with: "When the result file is written, run `tuios queue -s <your $TUIOS_SESSION> -w manager -- tick` so the manager wakes up, then stop." That types `tick` into this pane the moment you are at rest, so a finished stage is picked up within seconds. Put your real session name in the prompt (the pane cannot see your environment), and always the pane name `manager`, never your pane id: a restarted manager in the same session keeps the name, and a pane holding an old id would type its tick into whatever pane now owns it.
+- **A pane that finished.** Every prompt you send to a `dev` or `review` pane ends with: "When the result file is written, run `tuios queue ls -s <your $TUIOS_SESSION> -w manager --json | grep -q '"preview": "tick"' || tuios queue -s <your $TUIOS_SESSION> -w manager -- tick` so the manager wakes up, then stop." That types `tick` into this pane the moment you are at rest, so a finished stage is picked up within seconds, and it queues nothing when a `tick` is already waiting: a waiting tick is only typed once you are at rest, which is after this pane finished, and every tick checks every pane. Put your real session name in the prompt (the pane cannot see your environment), and always the pane name `manager`, never your pane id: a restarted manager in the same session keeps the name, and a pane holding an old id would type its tick into whatever pane now owns it.
 - **The user.** Typing here, or pressing `r` on this pane's finished-turn row in the Inbox, which queues their reply as a prompt the same way. So every turn that needs an answer ends with the question as its last line (that line is what the Inbox row shows), and the answer comes back as the next prompt. Do not use `ask-human`: its answer lands in tuios but wakes nothing.
 - **The bot timer.** While a ticket is in `BOT_REVIEW`, a background `sleep` whose exit starts your next turn (see `BOT_REVIEW`).
 
 If something looks stuck (a pane `errored` without queuing, a prompt that stalled), the user types `tick` or `status`; say so when you report a pane in trouble.
 
-Every finished pane queues its own `tick`, and `queue rm` refuses entries you did not queue, so after several stages finish together a few ticks arrive that find nothing new. That is normal. A tick with nothing new costs one line, not a report (see "Report").
+A finished pane queues a `tick` only when none is waiting, so a batch of stages that finish during one of your turns costs one tick. A tick can still find nothing new, when you collected its pane earlier in the same turn that its tick was queued (the wait in step 5 does this), and `queue rm` refuses entries you did not queue. That is normal. A tick with nothing new costs one line, not a report (see "Report").
 
 ## State
 `~/Code/overlord/state/work/state.json`, as in `work-orchestrator`, with these keys added per ticket:
@@ -94,7 +94,7 @@ After any answer, drop that ticket from `asking` and, in the same turn, present 
 
 ## Running a ticket
 
-Per-ticket files live in `~/Code/overlord/state/work/tickets/<TICKET>/` as in `work-orchestrator`. Every prompt to a `dev` or `review` pane ends with: "Write your result to `<file>`. Do not commit or push. Then run `tuios queue -s <session> -w manager -- tick` (your session name filled in) and stop." The dev keeps its context across stages, so later prompts only name what is new.
+Per-ticket files live in `~/Code/overlord/state/work/tickets/<TICKET>/` as in `work-orchestrator`. Every prompt to a `dev` or `review` pane ends with: "Write your result to `<file>`. Do not commit or push. Then run `tuios queue ls -s <session> -w manager --json | grep -q '"preview": "tick"' || tuios queue -s <session> -w manager -- tick` (your session name filled in) and stop." The dev keeps its context across stages, so later prompts only name what is new.
 
 **Setting up.** Fetch the ticket (`jira_search_issues`, JQL `key = <TICKET>`), write `ticket.md`. Worktree under `~/Code/dump/worktrees/<TICKET>` exactly as `work-orchestrator` does (reuse one that exists), except that a ticket with a `base` starts its new branch from that local branch instead of `origin/HEAD`, and its reviews diff against that branch. Then a session with a dev pane in it:
 
