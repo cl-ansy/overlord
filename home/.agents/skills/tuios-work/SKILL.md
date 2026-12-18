@@ -14,7 +14,7 @@ tuios attach work                  opens or creates the session (tuios new work 
 claude --agent tuios-work-orchestrator
                                    in a pane there; type a ticket key to start it (add a repo name if
                                    this pane is not inside the repo), or a plan path such as
-                                   docs/plans/phase-1a-frontend.md (absolute if the pane isn't in the repo)
+                                   docs/plans/phase-1-frontend.md (absolute if the pane isn't in the repo)
 
 Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b i                    the Inbox: the manager's last line is its question; r on that row replies to it

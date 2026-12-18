@@ -1,6 +1,6 @@
 ---
 name: work
-description: Work on a Jira ticket or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1a-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans and implements with approval gates, in this session. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on the 1a plan", or references a Jira issue or plan file to implement.
+description: Work on a Jira ticket or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans and implements with approval gates, in this session. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on the phase 1 plan", or references a Jira issue or plan file to implement.
 ---
 
 Work on: $ARGUMENTS
@@ -9,7 +9,7 @@ A bare ticket key or a plan path (see "Plan references" below) runs the steps be
 
 ```
 /work TICKET                       work the ticket here, in this session
-/work PLAN.md                      work the plan as one PR the same way, e.g. docs/plans/phase-1a-frontend.md
+/work PLAN.md                      work the plan as one PR the same way, e.g. docs/plans/phase-1-frontend.md
 
 claude --agent work-orchestrator   several tickets at once, with background build, test and review agents.
                                    Run it in a dedicated window and type a ticket key (and repo) or a plan path to start.
@@ -21,12 +21,12 @@ If a `work-orchestrator` agent from the old setup is still live in this session 
 
 ## Plan references
 
-Every work flow (this skill, `work-orchestrator` and `tuios-work-orchestrator`) takes the path to an implementation plan in place of a Jira key, such as `docs/plans/phase-1a-frontend.md`. The work it names is a plan reference.
+Every work flow (this skill, `work-orchestrator` and `tuios-work-orchestrator`) takes the path to an implementation plan in place of a Jira key, such as `docs/plans/phase-1-frontend.md`. The work it names is a plan reference.
 
 - **Path.** An argument ending in `.md` is a plan. The repo is the one Claude was started in (`git rev-parse --show-toplevel`), and a relative path is from its root. An absolute path names its own repo the same way. If the file doesn't exist, list the `.md` files under the repo's `docs/plans/` and ask which.
 - **One PR.** A plan is one PR. Its commit sections (headings such as `### Commit 2: Vite, ...`) are built in order, and each becomes its own commit with its "Verify" line passing. A plan without commit sections is one commit.
 - **PR sections.** A plan only splits into PR sections (`### PR 2: ...`) when CI/CD needs it. Such a plan is worked one PR section per run, with any commit sections inside it as above. Take the first PR section whose work hasn't landed on the default branch, and name it with the sections before it that you counted as landed, so a wrong pick shows up at the first report. The user can name a different PR number in reply.
-- **Key.** The plan's file name without `.md`, plus `-pr-<n>` for a PR section: `phase-1a-frontend`, or `<plan>-pr-2` for a split plan. The key stands in for the ticket key everywhere: branch, worktree (`~/Code/dump/worktrees/<KEY>`), tuios session, state and the per-ticket directory. If the key is already tracked for a different repo, prefix it with the repo's directory name.
+- **Key.** The plan's file name without `.md`, plus `-pr-<n>` for a PR section: `phase-1-frontend`, or `<plan>-pr-2` for a split plan. The key stands in for the ticket key everywhere: branch, worktree (`~/Code/dump/worktrees/<KEY>`), tuios session, state and the per-ticket directory. If the key is already tracked for a different repo, prefix it with the repo's directory name.
 - **Ticket text.** Read the plan from the repo's main checkout, not from the worktree, since a plan may not be committed yet. Write `ticket.md` with the plan path (and the PR section heading, for a split plan), the steps verbatim as the description, the "Verify" and "Done when" lines as the acceptance criteria, and the plan's goal, out-of-scope and decisions sections verbatim as context. If the file isn't on the default branch, say so: the worktree won't contain it.
 - **Your steps.** A step that starts with **You:** is the user's: a console setting, a login, a manual deploy, anything on a cloud account. Never run it or work around it. When the build reaches one, commit what's done, then stop and print the step verbatim with the exact console path or `!` command, and wait for the user to say it's done before going on. A subagent or dev pane that reaches one ends its stage there and puts the step in its report; the orchestrator asks the user (`<KEY>: your step: <step>. done?`) and sends the build on from that step when they answer.
 - **Still holds.** Step 2 applies as written. Also check that what the plan builds on has landed, such as an earlier phase or, for a split plan, the earlier PR sections, and name any that haven't. Work whose prerequisites haven't landed is `Can't tell`, not `Valid`.

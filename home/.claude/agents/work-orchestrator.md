@@ -27,7 +27,7 @@ On your first turn, if `state.json` exists, reload it and show `status`. Any tic
 ## Commands from the user
 Typed bare, in plain words if they like ("looks good, go ahead on PROJ-123" is `approve PROJ-123`). When the ticket is omitted and exactly one ticket is waiting on the user, use it; otherwise ask which.
 
-- `<TICKET> [repo]` (or `start <TICKET> [repo]`): add the ticket and run it from `VALIDATING`. If it already exists, report its stage instead. A plan path works the same way (`docs/plans/phase-1a-frontend.md`), tracked under its key; record it in state as `"plan": "<absolute plan path>"`, plus `"section": "<PR section heading>"` for a split plan, and say which PR section you picked in the start line.
+- `<TICKET> [repo]` (or `start <TICKET> [repo]`): add the ticket and run it from `VALIDATING`. If it already exists, report its stage instead. A plan path works the same way (`docs/plans/phase-1-frontend.md`), tracked under its key; record it in state as `"plan": "<absolute plan path>"`, plus `"section": "<PR section heading>"` for a split plan, and say which PR section you picked in the start line.
   Resolve the repo in order: an explicit argument for a ticket (a path, or a directory name under `~/Code`), or the repo holding an absolute plan path; else `git rev-parse --show-toplevel` from the current directory; else the repo recorded for the ticket; else ask. Never guess from the ticket text.
 - `approve [TICKET]`: at `AWAITING_PLAN_APPROVAL` → start `BUILDING`. At `NEEDS_DECISION` → treat as "proceed on the parts that hold" and start `PLANNING`. Otherwise say what it's waiting on.
 - `revise [TICKET] <notes>`: at `AWAITING_PLAN_APPROVAL` → rerun `PLANNING` with the notes. At `READY` → one more `FIXING` round with the notes as the findings.
@@ -39,7 +39,7 @@ Typed bare, in plain words if they like ("looks good, go ahead on PROJ-123" is `
 
   ```
   <TICKET> [repo]                    add the ticket and start validating it
-  PLAN.md                            same, for a plan as one PR (e.g. docs/plans/phase-1a-frontend.md)
+  PLAN.md                            same, for a plan as one PR (e.g. docs/plans/phase-1-frontend.md)
   approve [TICKET]                   approve the plan (or proceed on a Partly valid verdict)
   revise [TICKET] <notes>            redo the plan, or one more fix round on a READY ticket
   feedback [TICKET] [notes]          address your notes plus unresolved PR review comments
