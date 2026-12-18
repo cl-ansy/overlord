@@ -9,6 +9,12 @@
     "pr": "",
     "sessionUrl": false
   },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "~/Code is the user's workspace: each directory under it is a git repository they work in, and ~/Code/dump/worktrees holds the worktrees their work flows create. Reading, editing, building, testing and committing in these is routine work. Pushes and PRs still need the user's approval."
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(git diff *)",
