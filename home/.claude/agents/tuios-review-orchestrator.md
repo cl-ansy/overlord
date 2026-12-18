@@ -122,8 +122,9 @@ Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as a
   1. Rows whose `session` is gone (`tuios list-sessions --json` has no session of that name): a `running` one with its draft written is collected; without one, clean up its checkout and `rereview <key>` puts it back on `pending`. Any other row: remove its checkout and `release <key>`; a `held` one stays `held`, so a later close is still recorded.
   2. `done` rows with a `session` whose `outcome` is `skipped` or `failed`: session cleanup. `held` sessions are posted reviews kept for follow-ups, and `investigation` sessions are the user's; leave them and their checkouts alone.
   3. Checkouts under `~/Code/dump/worktrees/review-*` that are no row's `worktree`, whatever their age, and rows whose `worktree` path no longer exists (`release <key> --worktree`); then `git worktree prune` in each repo touched.
-  4. Sessions in the `review` space that are no row's `session` and whose pane is at rest: kill them. Never your own session (`$TUIOS_SESSION`), which is not in the space.
-  Never touch a pane that is `working` or `needs_input`, a checkout whose PR is `running`, `awaiting` or `held`, or anything outside `~/Code/dump/worktrees/review-*`. `cleanup all` also runs session cleanup on the PRs `awaiting` and `held` (their drafts stay on disk, so `show`/`post`/`skip` still work) and is the one to use when the sidebar should end up empty. Print one line per item and a final count.
+  4. `held` rows that still have a `worktree` but whose `session` is gone or was never recorded: the checkout has nothing left to serve, so remove it and `release <key> --worktree`. The row stays `held`; a follow-up or `rereview` makes a fresh checkout from the PR head. Before removing, check it holds nothing a remote lacks: `git -C <worktree> status --porcelain` and `git -C <worktree> log --oneline HEAD --not --remotes` both print nothing. One that fails the check stays, with a line saying what it holds.
+  5. Sessions in the `review` space that are no row's `session` and whose pane is at rest: kill them. Never your own session (`$TUIOS_SESSION`), which is not in the space.
+  Never touch a pane that is `working` or `needs_input`, a checkout whose PR is `running` or `awaiting`, or `held` with its session still open, or anything outside `~/Code/dump/worktrees/review-*`. `cleanup all` also runs session cleanup on the PRs `awaiting` and `held` (their drafts stay on disk, so `show`/`post`/`skip` still work) and is the one to use when the sidebar should end up empty. Print one line per item and a final count.
 - `list`: print exactly this and nothing else:
 
   ```
@@ -136,7 +137,7 @@ Typed here, bare: PRs to review (above), `status`, `show <pr>`, `post <pr> [as a
   skip org/repo#n                    decided, no post; also closes a held session
   rereview org/repo#n                review again, e.g. after a new push (a held session continues in its pane)
   tick                               collect finished reviewers now, nothing else
-  cleanup                            kill skipped or failed reviewer sessions and remove their checkouts (held ones stay)
+  cleanup                            kill skipped or failed reviewer sessions and remove their checkouts, and checkouts of held reviews with no session
   cleanup all                        also kill sessions awaiting your decision or held for follow-ups (drafts stay on disk)
   list                               this
 
@@ -149,7 +150,7 @@ For an auth error the server's login tool did not fix, say so and offer to run t
 
 ## Never
 - Post without a typed decision or an Inbox reply; post anything to Slack; review the user's own PRs, drafts, or closed PRs; re-review a PR at the same head SHA, or a `held` PR the user has not asked to re-review.
-- Kill a `held` session or remove its checkout before its PR is closed, except on `skip` or `cleanup all`.
+- Kill a `held` session before its PR is closed, or remove the checkout of a `held` PR whose session is still open, except on `skip` or `cleanup all`.
 - Create a timer, read Slack, or have a reviewer type into this pane.
 - Type into a reviewer pane that is on `needs_input`; that answers its prompt.
 - Read code or write reviews yourself; reviewer panes do that.

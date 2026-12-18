@@ -188,7 +188,7 @@ The refresh prompt names the default branch and lists, in intake order with depe
 - `unattributed`, or the same failure coming back after a fix: put it to the user with the output, and do nothing else about it.
 - All clear: nothing more. The user tests in the integration worktree whenever they like.
 
-A ticket whose PR has merged drops out of the list at the next refresh, because its work now arrives with the default branch. When every ticket of the epic is merged or dropped, say `<EPIC>: all merged, integration branch is no longer needed` and stop refreshing. The worktree stays until the user removes it.
+A ticket whose PR has merged drops out of the list at the next refresh, because its work now arrives with the default branch. When every ticket of the epic is merged or dropped, say `<EPIC>: all merged, integration branch is no longer needed` and stop refreshing. `cleanup` then removes the integration worktree and its branch.
 
 ## Commit, push, PR
 - `commit [TICKET]` (typed here, or an `r` reply from the Inbox): `tuios ship commit -s <TICKET> -w dev -m '<the message from result.md>'`. It is refused while the dev is working; wait, don't `--force`. Print the resulting SHA. The ticket is `DONE`; its session and worktree stay.
@@ -203,7 +203,7 @@ As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `dro
 
 - `stop`: write state with `"stopped": true`, say `stopped`, and do nothing else in that turn: no tick, no status. Dev and review panes keep running. The waiter and the bot timer cannot be stopped from here, so they run out. While stopped, a turn they start, or a `tick` typed by hand, gets one line, `stopped; type a ticket, a command or start to resume`, clears that task's state key, and starts neither again; leave the mail unread so the next tick reads it. Any other message clears `stopped`, runs a tick first, and re-arms as usual.
 - `serial <repo>` / `parallel <repo>`: add or remove a repo (a directory name under `~/Code`, or a path) in `serial_repos`. Serial means one ticket of that repo in `BUILDING`/`FIXING` at a time, for repos whose tests share a port, a database or a docker stack. Reply with the list. Takes effect at the next stage start; nothing running is interrupted.
-- `cleanup`: close `review-*` panes whose round is over; for tickets `DONE` or dropped, `tuios kill-session <TICKET>` (the worktree stays, as always) and clear its tab names. Never kill a session whose dev is `working` or whose ticket is waiting on the user. It also kills the session of an epic whose tickets are all merged or dropped; the integration worktree stays. Report one line per item.
+- `cleanup`: close `review-*` panes whose round is over; for tickets `DONE` or dropped, `tuios kill-session <TICKET>` and clear its tab names. Never kill a session whose dev is `working` or whose ticket is waiting on the user. Then remove the worktree of every ticket whose PR is merged or that the user dropped, when it is safe: `git -C <worktree> status --porcelain` prints nothing, and after a `git fetch` every commit on its branch is on the default branch or on the branch's remote (`git -C <worktree> log --oneline HEAD --not --remotes` prints nothing). Remove it with `git -C <repo> worktree remove <worktree>` (no `--force`), and for a merged PR delete the local branch with `git -C <repo> branch -D <branch>`. A worktree that fails the check stays, with one line saying what it still holds (uncommitted files, or the commits no remote has); the user can name it to remove it anyway. A ticket that is `DONE` with no merged PR and not dropped keeps its worktree. It also kills the session of an epic whose tickets are all merged or dropped, and removes the integration worktree and its branch, which are disposable and never pushed. Report one line per item.
 - `status` adds per ticket: session, dev state, review pane if any, open question, in `asking` order for those waiting on you. Per epic: its tickets and their stages, the integration worktree, and the last refresh (time, branches merged, left out, checks).
 - `epic <EPIC> [repo]`: intake, as in "Running an epic". An epic already tracked is reported with its tickets and the last integration result, not restarted.
 - `integrate [EPIC]`: queue a refresh of the epic's integration branch now. With no key and one epic tracked, that one.
@@ -219,7 +219,7 @@ As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `dro
   push [TICKET]                      tuios ship push; confirmed in your Inbox
   pr [TICKET] [--draft]              tuios ship pr; confirmed in your Inbox, runs your gh
   bots [TICKET]                     check review bot threads on the PR; open ones go to the dev before people are asked
-  cleanup                            close finished review panes and sessions of done tickets
+  cleanup                            close finished review panes and sessions; remove worktrees of merged or dropped tickets
   serial <repo> | parallel <repo>    one build at a time for a repo whose tests share a port or database
   epic EPIC [repo]                   list an epic's tickets, start the ones you pick, keep a local integration branch
   integrate [EPIC]                   rebuild the epic's integration branch now and run the checks on it
@@ -234,4 +234,4 @@ As `work-orchestrator`: `<TICKET> [repo]`, `approve`, `revise`, `feedback`, `dro
 - Type into a pane that is on `needs_input`; that answers its prompt.
 - Run a second waiter: start one only when `waiter` is empty.
 - Read or edit the code yourself; the panes do that.
-- Remove a ticket worktree, or anything outside the session and files of a ticket you manage.
+- Remove a ticket worktree outside `cleanup`, one that fails its safety check without the user naming it, or anything outside the session and files of a ticket you manage.
