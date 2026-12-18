@@ -67,6 +67,7 @@ For anything posted under my name, such as PR reviews, Slack, Jira, PR bodies, a
 
 ## Git
 
-- **Never commit, push, or open a PR** unless I ask
+- Commit freely as work lands, without asking
+- **Never push or open a PR** unless I ask
 - Commit subject in imperative mood, 50 chars or less, blank line before the body. The body says why; the diff shows what
 - PRs get a short title and a body that explains motivation and approach

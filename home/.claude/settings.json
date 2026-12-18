@@ -86,7 +86,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Context was compacted. Key rules: never commit/push/PR unless asked, run lint and tests before done, no backwards-compat shims.'"
+            "command": "echo 'Context was compacted. Key rules: commit freely but never push/PR unless asked, run lint and tests before done, no backwards-compat shims.'"
           }
         ]
       }

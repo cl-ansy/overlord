@@ -48,7 +48,7 @@ After the review, give a prompt the user can paste to an agent working on the PR
 - Every finding worth acting on, most severe first, each with `file:line`, the defect, the concrete failure scenario, and the suggested fix. Drop "Looks Good" items. Include requirement gaps (e.g. PR body claims that need correcting) and missing tests.
 - Note which findings you or the reviewer verified and which are unverified claims
 - Tell the agent to verify each finding against the code before fixing, and to push back with reasoning rather than fix one it finds wrong
-- Tell it to add tests for each fix, run lint, typecheck, and the affected tests, and not to commit or push
+- Tell it to add tests for each fix, run lint, typecheck, and the affected tests, and to commit the fixes but not push
 
 ### Step 5: Draft the PR review (do not post yet)
 Draft a review of the findings worth raising on the PR itself, show it to the user, and post only after they approve. Never post on the first pass, and never post without an explicit go-ahead in the user's own words.

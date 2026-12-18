@@ -48,7 +48,7 @@ Sweep at the start of each unit of work:
 - Leftovers from the old setup: for each `~/Code/*` that is a git repo, `git worktree list --porcelain`, keep only `.claude/worktrees/agent-*` entries, and remove those whose directory is missing or whose mtime is older than 24 hours, with their `worktree-agent-*` and `pr-*` branches. Skip any that are `locked`; report them instead.
 
 ## Never
-- Commit, push, open a PR, post a review or comment, or send a Slack message. Those are the lead's actions after approval.
+- Push, open a PR, post a review or comment, or send a Slack message. Those are the lead's actions after approval. Local commits on a ticket's own branch are fine.
 - Use `gh`. GitHub reads go through the MCP; checkouts use `git fetch` over ssh.
 
 ## Reporting

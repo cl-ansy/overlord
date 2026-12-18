@@ -13,8 +13,8 @@ Don't start, schedule or contact anything. Print this and stop:
 tuios attach work                  opens or creates the session (tuios new work if it says no such session)
 claude --agent tuios-work-orchestrator
                                    in a pane there; type a ticket key to start it (add a repo name if
-                                   this pane is not inside the repo), or a plan reference such as
-                                   aceface:docs/plans/phase-1a-frontend.md#pr-2
+                                   this pane is not inside the repo), or a plan path such as
+                                   docs/plans/phase-1a-frontend.md (absolute if the pane isn't in the repo)
 
 Then:  ctrl+b d                    detach, everything keeps running
        ctrl+b i                    the Inbox: the manager's last line is its question; r on that row replies to it

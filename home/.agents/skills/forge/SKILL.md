@@ -50,8 +50,8 @@ Spawn the `dev` agent (subagents run in the background) and pass it:
   1. Implement the spec step by step in the worktree
   2. Run the project's lint and typecheck commands (from its AGENTS.md, CLAUDE.md, or package scripts) and fix violations without suppressing rules
   3. The dev agent will automatically spawn qa to write and run tests
-  4. Draft a commit message (imperative mood, explain WHY not what)
-  5. Report back with: files changed, tests written, lint/test results, and proposed commit message
+  4. Commit the work on the worktree branch (imperative subject, body explains WHY not what). Don't push
+  5. Report back with: files changed, tests written, lint/test results, and the commits made
 
 ### 2.3 Reviewer - Code Review
 When the dev agent completes, spawn the `reviewer` agent to:
@@ -63,10 +63,10 @@ When the dev agent completes, spawn the `reviewer` agent to:
 ### 2.4 Approval Gate
 Present to the user:
 - Summary of all changes (files modified/created, tests added)
-- Dev agent's proposed commit message
+- Dev agent's commits (`git log --oneline` on the worktree branch)
 - QA results (tests run, pass/fail, coverage gaps)
 - Reviewer's findings (requirements gaps, critical issues, suggestions)
 - Jira ticket URL
 - Worktree location
-- **Wait for user to decide next steps** (commit, revise, or discard)
-- Do NOT commit, push, or remove the worktree
+- **Wait for user to decide next steps** (push, revise, or discard)
+- Do NOT push or remove the worktree
