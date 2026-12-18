@@ -35,7 +35,6 @@
       "Read(**/.env.production)"
     ],
     "ask": [
-      "Bash(curl *)",
       "Bash(git push *)",
       "Bash(git reset *)",
       "Bash(git rebase *)",
@@ -72,6 +71,11 @@
             "type": "command",
             "command": "~/.claude/git-guard.sh",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "~/Code/overlord/home/.claude/curl-log.sh",
+            "timeout": 5
           }
         ]
       }
@@ -94,9 +98,11 @@
   },
   "sandbox": {
     "enabled": true,
-    "excludedCommands": [
-      "pnpm *"
-    ],
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org"
+      ]
+    },
     "filesystem": {
       "allowWrite": [
         "~/.cache/pnpm",
@@ -104,11 +110,9 @@
         "~/.local/share/pnpm"
       ]
     },
-    "network": {
-      "allowedDomains": [
-        "registry.npmjs.org"
-      ]
-    }
+    "excludedCommands": [
+      "pnpm *"
+    ]
   },
   "spinnerTipsEnabled": false,
   "effortLevel": "high",
@@ -119,5 +123,10 @@
   "teammateMode": "tmux",
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "voiceEnabled": false
+  "voiceEnabled": false,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  }
 }
