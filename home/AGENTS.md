@@ -69,5 +69,10 @@ For anything posted under my name, such as PR reviews, Slack, Jira, PR bodies, a
 
 - Commit freely as work lands, without asking
 - **Never push or open a PR** unless I ask
+
+## Cloud accounts
+
+- Never act on a cloud account by hand: no manual deploys, logins, secrets, remote databases or resources, and no console settings, including through a browser tool. Deploys that CI/CD runs are fine
+- When work needs one of those steps, stop, give me the exact console path or a command to run with `!`, and wait until I say it's done
 - Commit subject in imperative mood, 50 chars or less, blank line before the body. The body says why; the diff shows what
 - PRs get a short title and a body that explains motivation and approach

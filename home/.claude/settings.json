@@ -76,6 +76,11 @@
             "type": "command",
             "command": "~/Code/overlord/home/.claude/curl-log.sh",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "~/Code/overlord/home/.claude/cloud-guard.sh",
+            "timeout": 5
           }
         ]
       }
