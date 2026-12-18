@@ -24,7 +24,9 @@ overlord/
         ├── CLAUDE.md          # Imports ../AGENTS.md and the private context
         ├── settings.json      # Permissions, hooks, model, sandbox
         ├── orchestrator-rules.md  # Shared rules for the orchestrator agents
-        ├── git-guard.sh       # Hook: commit, push and PR need a prompt
+        ├── git-guard.sh       # Hook: push and PR need a prompt
+        ├── cloud-guard.sh     # Hook: manual cloud deploys and logins need a prompt
+        ├── curl-log.sh        # Hook: logs the URLs curl fetches
         ├── notify.sh          # Hook: desktop notification
         ├── statusline.sh
         └── agents/            # Subagents and orchestrators
@@ -102,9 +104,11 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 ## Hooks
 
-`home/.claude/settings.json` wires three:
+`home/.claude/settings.json` wires five:
 
-- `git-guard.sh` (PreToolUse, Bash) forces a permission prompt for `git commit`, `git push`, `gh pr create` and `gh pr merge`, wherever they appear in a command.
+- `git-guard.sh` (PreToolUse, Bash) forces a permission prompt for `git push`, `gh pr create` and `gh pr merge`, wherever they appear in a command. Commits are local and go through without one.
+- `cloud-guard.sh` (PreToolUse, Bash) forces a permission prompt for manual cloud account actions: `cf` deploys, logins and remote commands, a `deploy` script, and any `firebase`, `gcloud`, `gsutil` or `wrangler` command. Deploys from CI/CD are unaffected.
+- `curl-log.sh` (PreToolUse, Bash) appends each URL a `curl` fetches to `~/.claude/curl-urls.log`, so curl can run without a prompt.
 - `notify.sh` sends a desktop notification when Claude needs you.
 - A `compact` SessionStart hook restates the key rules after context compaction.
 
