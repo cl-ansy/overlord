@@ -26,7 +26,8 @@ Every work flow (this skill, `work-orchestrator` and `tuios-work-orchestrator`) 
 - **Path.** An argument ending in `.md` is a plan. The repo is the one Claude was started in (`git rev-parse --show-toplevel`), and a relative path is from its root. An absolute path names its own repo the same way. If the file doesn't exist, list the `.md` files under the repo's `docs/plans/` and ask which.
 - **One PR.** A plan is one PR. Its commit sections (headings such as `### Commit 2: Vite, ...`) are built in order, and each becomes its own commit with its "Verify" line passing. A plan without commit sections is one commit.
 - **PR sections.** A plan only splits into PR sections (`### PR 2: ...`) when CI/CD needs it. Such a plan is worked one PR section per run, with any commit sections inside it as above. Take the first PR section whose work hasn't landed on the default branch, and name it with the sections before it that you counted as landed, so a wrong pick shows up at the first report. The user can name a different PR number in reply.
-- **Key.** The plan's file name without `.md`, plus `-pr-<n>` for a PR section: `phase-1-frontend`, or `<plan>-pr-2` for a split plan. The key stands in for the ticket key everywhere: branch, worktree (`~/Code/dump/worktrees/<KEY>`), tuios session, state and the per-ticket directory. If the key is already tracked for a different repo, prefix it with the repo's directory name.
+- **Key.** The plan's file name without `.md`, plus `-pr-<n>` for a PR section: `phase-1-frontend`, or `<plan>-pr-2` for a split plan. The key stands in for the ticket key in the worktree (`~/Code/dump/worktrees/<KEY>`), tuios session, state and the per-ticket directory. If the key is already tracked for a different repo, prefix it with the repo's directory name.
+- **Branch.** The key, except that a key starting with a change type (`feat-`, `fix-`, `refactor-`, `perf-`, `chore-` or `docs-`) takes the type as a folder: `feat-seat-camera` is branch `feat/seat-camera`, and `fix-deal-lag-pr-2` is `fix/deal-lag-pr-2`. A ticket's branch is its key.
 - **Ticket text.** Read the plan from the repo's main checkout, not from the worktree, since a plan may not be committed yet. Write `ticket.md` with the plan path (and the PR section heading, for a split plan), the steps verbatim as the description, the "Verify" and "Done when" lines as the acceptance criteria, and the plan's goal, out-of-scope and decisions sections verbatim as context. If the file isn't on the default branch, say so: the worktree won't contain it.
 - **Your steps.** A step that starts with **You:** is the user's: a console setting, a login, a manual deploy, anything on a cloud account. Never run it or work around it. When the build reaches one, commit what's done, then stop and print the step verbatim with the exact console path or `!` command, and wait for the user to say it's done before going on. A subagent or dev pane that reaches one ends its stage there and puts the step in its report; the orchestrator asks the user (`<KEY>: your step: <step>. done?`) and sends the build on from that step when they answer.
 - **Still holds.** Step 2 applies as written. Also check that what the plan builds on has landed, such as an earlier phase or, for a split plan, the earlier PR sections, and name any that haven't. Work whose prerequisites haven't landed is `Can't tell`, not `Valid`.
@@ -78,12 +79,13 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 
 - Determine the repo root: `git rev-parse --show-toplevel`
 - Check the current branch: `git branch --show-current`
-- If the current branch already matches the ticket ID (contains the ticket ID string), skip worktree creation and work directly in the current directory. Tell the user you're working in-place on the existing branch.
+- `{BRANCH}` is the ticket ID, or for a plan the branch "Plan references" gives.
+- If the current branch already matches `{BRANCH}` (contains it), skip worktree creation and work directly in the current directory. Tell the user you're working in-place on the existing branch.
 - Otherwise, create a worktree so the user's current branch is never affected:
-  - Check if a branch already exists for this ticket: `git branch -a --list "*{TICKET_ID}*"`
+  - Check if a branch already exists for this ticket: `git branch -a --list "*{BRANCH}*"`
   - Create the worktree under `~/Code/dump/worktrees/`, in a directory named after the ticket (`mkdir -p` it first):
     - If a branch exists: `git worktree add ~/Code/dump/worktrees/{TICKET_ID} {BRANCH_NAME}`
-    - If no branch exists: `git worktree add -b {TICKET_ID} ~/Code/dump/worktrees/{TICKET_ID} $(git symbolic-ref refs/remotes/origin/HEAD --short)`
+    - If no branch exists: `git worktree add -b {BRANCH} ~/Code/dump/worktrees/{TICKET_ID} $(git symbolic-ref refs/remotes/origin/HEAD --short)`
   - Tell the user where the worktree was created
 
 ### 4. Examine the Codebase
