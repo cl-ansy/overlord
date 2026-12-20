@@ -98,7 +98,7 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 **Auto-triggered workflows** (review, work, ticketize, handoff, deslop, ...) match natural language. Describe what you want or use `/skill-name`.
 
-**Explicit commands** (forge, ship, spec, debug, refactor, test, triage, standup, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
+**Explicit commands** (forge, ship, spec, debug, refactor, test, triage, standup, nou, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
 **tuios variants** (`tuios-review`, `tuios-review-watch`, `tuios-work`) run the same work in visible [tuios](https://tuios.dev) panes with decisions in its Inbox. See [docs/tuios-orchestration.md](docs/tuios-orchestration.md) and, for how it compares to a software factory, [docs/software-factory.md](docs/software-factory.md).
 
