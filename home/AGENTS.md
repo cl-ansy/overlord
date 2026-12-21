@@ -69,7 +69,7 @@ For anything posted under my name, such as PR reviews, Slack, Jira, PR bodies, a
 
 - Commit freely as work lands, without asking
 - **Never push or open a PR** unless I ask
-- When I give feedback on a commit that isn't pushed yet, amend it and update its message instead of adding a new commit. A pushed commit gets a new commit
+- Fixes and feedback go in as new commits, pushed or not. Don't amend, rebase, or squash commits unless I ask. To catch a branch up, merge the default branch into it
 - Commit subject in imperative mood, 50 chars or less, blank line before the body. The body says why; the diff shows what
 - PRs get a short title and a body that explains motivation and approach
 
