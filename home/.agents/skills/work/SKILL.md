@@ -1,18 +1,19 @@
 ---
 name: work
-description: Work on a Jira ticket or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans and implements with approval gates, in this session. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on the phase 1 plan", or references a Jira issue or plan file to implement.
+description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans and implements with approval gates, in this session. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
 ---
 
 Work on: $ARGUMENTS
 
-A bare ticket key or a plan path (see "Plan references" below) runs the steps below, in this session. The commands `delegate`, `manage`, `status`, `approve`, `revise`, `feedback`, `drop` and `stop` belong to the orchestrator, which is no longer started from this skill. For any of them, and for `list` (or `help`, or no arguments), don't start, schedule or contact anything. Print this and stop:
+A bare ticket key, a GitHub issue (see "Issue references" below) or a plan path (see "Plan references" below) runs the steps below, in this session. The commands `delegate`, `manage`, `status`, `approve`, `revise`, `feedback`, `drop` and `stop` belong to the orchestrator, which is no longer started from this skill. For any of them, and for `list` (or `help`, or no arguments), don't start, schedule or contact anything. Print this and stop:
 
 ```
 /work TICKET                       work the ticket here, in this session
+/work ISSUE                        work a GitHub issue the same way, as a link or #57
 /work PLAN.md                      work the plan as one PR the same way, e.g. docs/plans/phase-1-frontend.md
 
 claude --agent work-orchestrator   several tickets at once, with background build, test and review agents.
-                                   Run it in a dedicated window and type a ticket key (and repo) or a plan path to start.
+                                   Run it in a dedicated window and type a ticket key (and repo), an issue link or a plan path to start.
                                    Commands, typed bare in that window: approve, revise, feedback, drop, status, stop, list.
                                    State is in ~/Code/overlord/state/work/state.json; starting again resumes from it.
 ```
@@ -34,12 +35,25 @@ Every work flow (this skill, `work-orchestrator` and `tuios-work-orchestrator`) 
 - **Planning.** The plan already exists, so don't write a new one. Check it against the code and write the plan as its commit sections and steps with corrections: what changed since it was written, steps that are missing or wrong, and open questions. Approval works as for a ticket.
 - **No Jira.** There is no ticket to fetch, link or comment on. Don't edit the plan file unless the section says to, such as checking off its roadmap box.
 
+## Issue references
+
+Every work flow also takes a GitHub issue in place of a Jira key: a link such as `https://github.com/<owner>/<repo>/issues/57`, or `#57` for the repo Claude was started in. The work it names is an issue reference.
+
+- **Repo.** The link's repo has to be the one Claude was started in (`git remote get-url origin`). If it isn't, say so and stop.
+- **gh.** Use the `gh` CLI. It's excluded from the sandbox only when the whole command is `gh`, so run it with no `cd`, pipe or redirect, and shape output with `--json` and `--jq`.
+- **Fetch.** `gh issue view <n> --repo <owner>/<repo> --json number,title,body,labels,state,comments`, and the issues it's blocked by with `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | {number, state, title}'`.
+- **Plan.** If the body or a comment names a plan file in the repo, work that plan as a plan reference, and use the issue only for the PR's `Closes #<n>`.
+- **Key.** The issue's kind label (`feat`, `fix`, `refactor`, `perf`, `chore` or `docs`), then a topic of two to four words from the title in lowercase kebab case: `#52 Bet panel layout shift and arrow buttons`, labelled `fix`, is `fix-bet-panel-layout`. If it has no kind label, or more than one, ask which. The key names the worktree, tuios session, state and per-ticket directory, and its branch takes the kind as a folder, as "Plan references" says (`fix/bet-panel-layout`). Print the key in the step 1 summary so a bad pick shows up before the worktree exists.
+- **Ticket text.** Write `ticket.md` with the issue link, its title, its labels, the body verbatim as the description, and the comments verbatim as context.
+- **Still holds.** Step 2 applies as written. Also check that the issue is open and that every issue it's blocked by is closed. Name any open blocker: work blocked by one is `Can't tell`, not `Valid`.
+- **No Jira.** Don't comment on, label, assign or close the issue. When the user asks for a PR, its body says `Closes #<n>`.
+
 ## Steps
 
 Follow these steps in order:
 
 ### 1. Fetch Jira Ticket Details
-- For a plan path, pick the section and read it as "Plan references" says instead, and use its key as `{TICKET_ID}` below. The rest of this step is for Jira keys.
+- For a plan path, pick the section and read it as "Plan references" says instead, and use its key as `{TICKET_ID}` below. For a GitHub issue, fetch it as "Issue references" says and use its key. The rest of this step is for Jira keys.
 - Use the Jira MCP tool to fetch the issue details for the ticket ID provided in $ARGUMENTS
 - Extract: summary, description, acceptance criteria, issue type, and any linked issues or subtasks
 - Print a concise summary of the ticket for the user
@@ -79,7 +93,7 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 
 - Determine the repo root: `git rev-parse --show-toplevel`
 - Check the current branch: `git branch --show-current`
-- `{BRANCH}` is the ticket ID, or for a plan the branch "Plan references" gives.
+- `{BRANCH}` is the ticket ID, or for a plan or an issue the branch "Plan references" gives.
 - If the current branch already matches `{BRANCH}` (contains it), skip worktree creation and work directly in the current directory. Tell the user you're working in-place on the existing branch.
 - Otherwise, create a worktree so the user's current branch is never affected:
   - Check if a branch already exists for this ticket: `git branch -a --list "*{BRANCH}*"`
