@@ -122,7 +122,8 @@
       ]
     },
     "excludedCommands": [
-      "pnpm *"
+      "pnpm *",
+      "gh *"
     ]
   },
   "spinnerTipsEnabled": false,

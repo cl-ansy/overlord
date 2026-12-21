@@ -12,7 +12,7 @@ Shared references, read them first:
 - `~/.agents/skills/tuios-review/references/draft-and-post.md`: draft format, voice, the gate, posting, cleanup.
 - `~/.claude/orchestrator-rules.md`, section "Worktree hygiene": where review checkouts live and how they are removed.
 
-GitHub calls from this session go through the `github` MCP server, never `gh` (it can fail TLS in the sandbox). If a call fails with an auth error and the server offers a login tool, call it once and retry. `tuios` calls from this session need the daemon socket allowed in the sandbox (`sandbox.network.allowUnixSockets` in `~/.claude/settings.json`); if `tuios ls` says `Permission denied connecting to the TUIOS daemon socket`, stop and say so.
+GitHub calls from this session go through the `github` MCP server when its tools are loaded, and the `gh` CLI otherwise (it's excluded from the sandbox only when the whole command is `gh`, so run it with no `cd`, pipe or redirect, and shape output with `--json` and `--jq`). If an MCP call fails with an auth error and the server offers a login tool, call it once and retry. `tuios` calls from this session need the daemon socket allowed in the sandbox (`sandbox.network.allowUnixSockets` in `~/.claude/settings.json`); if `tuios ls` says `Permission denied connecting to the TUIOS daemon socket`, stop and say so.
 
 ### 1. Find the PR
 - `org/repo#n` or a PR URL: use it directly.
