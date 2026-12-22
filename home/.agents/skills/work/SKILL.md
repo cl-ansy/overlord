@@ -52,6 +52,13 @@ Every work flow also takes a GitHub issue in place of a Jira key: a link such as
 
 Follow these steps in order:
 
+**Sandbox.** The repo's `.git/worktrees` is read-only in the Bash sandbox, so
+run these with `dangerouslyDisableSandbox: true` from the first try, each as a
+command of its own. Everything else stays sandboxed.
+
+- `git worktree add`
+- `git add` and `git commit` in a worktree, whose index is in that folder
+
 ### 1. Fetch Jira Ticket Details
 - For a plan path, pick the section and read it as "Plan references" says instead, and use its key as `{TICKET_ID}` below. For a GitHub issue, fetch it as "Issue references" says and use its key. The rest of this step is for Jira keys.
 - Use the Jira MCP tool to fetch the issue details for the ticket ID provided in $ARGUMENTS
