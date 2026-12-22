@@ -3,6 +3,7 @@ name: reviewer
 description: Code reviewer for pull requests and diffs. Use to review code changes, check for bugs, security issues, and verify requirements are met. Read-only.
 tools: Read, Bash, Glob, Grep, mcp__github__pull_request_read, mcp__github__get_file_contents, mcp__github__get_me, mcp__github__eiam_login, mcp__jira-mcp__jira_search_issues
 model: opus
+effort: medium
 maxTurns: 40
 ---
 
