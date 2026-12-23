@@ -48,13 +48,12 @@ Every work flow also takes a GitHub issue in place of a Jira key: a link such as
 - **Still holds.** Step 2 applies as written. Also check that the issue is open and that every issue it's blocked by is closed. Name any open blocker: work blocked by one is `Can't tell`, not `Valid`.
 - **No Jira.** Don't comment on, label, assign or close the issue. When the user asks for a PR, its body says `Closes #<n>`.
 
-## Plan handoff
+## Saved plan
 
-A plan split into stretches, as step 6 says, is planned in one session and built in another, so the build starts without the planning session's context. The handoff is the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
+One `/work` run plans and builds. Never ask the user to start another session or run `/work` again to build an approved plan. A plan split into stretches, as step 6 says, is also saved, so the build survives compaction or a session that dies. It goes in the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
 
-- **Writing.** When the user approves such a plan in step 5, write `ticket.md` there (the ticket text, as the reference sections say, or the Jira summary, description and acceptance criteria) and `plan.md`. `plan.md` starts with the line `Approved <date> in /work, worktree <path>`, then holds the approved plan in full: its stretches in order, each with its steps, files and verify line, then the decisions the user made. Then stop. Print both paths and tell the user to run the same `/work` command in a fresh session. Don't start building.
-- **Reading.** At the start of step 1, look for `<KEY>/plan.md`. For an issue, look first for the directory whose `ticket.md` has the issue's link, and use its name as the key. A `plan.md` with the `Approved` line is the plan: say you found it, run `git fetch origin`, and go to step 6 in the worktree it names, without steps 2 to 5. If the default branch has changed a file the plan names since that date, say which before building. A `plan.md` without the line is an orchestrator's, so say so and ask.
-- **One session.** A plan with no stretches carries on in the same session, however many commits it has. So does a split one when the user says to.
+- **Writing.** When the user approves such a plan in step 5, write `ticket.md` there (the ticket text, as the reference sections say, or the Jira summary, description and acceptance criteria) and `plan.md`. `plan.md` starts with the line `Approved <date> in /work, worktree <path>`, then holds the approved plan in full: its stretches in order, each with its steps, files and verify line, then the decisions the user made. Then go on to step 6 in this session.
+- **Reading.** At the start of step 1, look for `<KEY>/plan.md`. For an issue, look first for the directory whose `ticket.md` has the issue's link, and use its name as the key. A `plan.md` with the `Approved` line is the plan: say you found it, run `git fetch origin`, and go to step 6 in the worktree it names, without steps 2 to 5, from the first stretch whose commits aren't on the branch. If the default branch has changed a file the plan names since that date, say which before building. A `plan.md` without the line is an orchestrator's, so say so and ask.
 - **No comments.** These files are local. The "No Jira" items above stand.
 
 ## Steps
@@ -69,7 +68,7 @@ command of its own. Everything else stays sandboxed.
 - `git add` and `git commit` in a worktree, whose index is in that folder
 
 ### 1. Fetch Jira Ticket Details
-- Look for a plan handed off by an earlier session first, as "Plan handoff" says
+- Look for a plan an earlier session saved first, as "Saved plan" says
 - For a plan path, pick the section and read it as "Plan references" says instead, and use its key as `{TICKET_ID}` below. For a GitHub issue, fetch it as "Issue references" says and use its key. The rest of this step is for Jira keys.
 - Use the Jira MCP tool to fetch the issue details for the ticket ID provided in $ARGUMENTS
 - Extract: summary, description, acceptance criteria, issue type, and any linked issues or subtasks
@@ -132,7 +131,7 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Each step should reference specific files and what changes are needed
 - Present the plan to the user and **wait for approval** before proceeding
 - Say in the plan whether it's split into stretches, as step 6 says, and which steps each one holds
-- Once a plan split into stretches is approved, write it out and stop, as "Plan handoff" says
+- Once a plan split into stretches is approved, save it as "Saved plan" says and keep going
 
 ### 6. Implement
 - Build here, step by step in the worktree, when the plan stays in one area or a handful of files, however many commits it has
