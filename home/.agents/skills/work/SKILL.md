@@ -26,7 +26,7 @@ Every work flow (this skill, `work-orchestrator` and `tuios-work-orchestrator`) 
 
 - **Path.** An argument ending in `.md` is a plan. The repo is the one Claude was started in (`git rev-parse --show-toplevel`), and a relative path is from its root. An absolute path names its own repo the same way. If the file doesn't exist, list the `.md` files under the repo's `docs/plans/` and ask which.
 - **One PR.** A plan is one PR. Its commit sections (headings such as `### Commit 2: Vite, ...`) are built in order, and each becomes its own commit with its "Verify" line passing. A plan without commit sections is one commit.
-- **PR sections.** A plan only splits into PR sections (`### PR 2: ...`) when CI/CD needs it. Such a plan is worked one PR section per run, with any commit sections inside it as above. Take the first PR section whose work hasn't landed on the default branch, and name it with the sections before it that you counted as landed, so a wrong pick shows up at the first report. The user can name a different PR number in reply.
+- **PR sections.** A plan only splits into PR sections (`### PR 2: ...`) when CI/CD needs it. Such a plan is worked one PR section at a time, with any commit sections inside it as above. `/work` goes on to the next one in the same session, as step 9 says. Take the first PR section whose work hasn't landed on the default branch, and name it with the sections before it that you counted as landed, so a wrong pick shows up at the first report. The user can name a different PR number in reply.
 - **Key.** The plan's file name without `.md`, plus `-pr-<n>` for a PR section: `phase-1-frontend`, or `<plan>-pr-2` for a split plan. The key stands in for the ticket key in the worktree (`~/Code/dump/worktrees/<KEY>`), tuios session, state and the per-ticket directory. If the key is already tracked for a different repo, prefix it with the repo's directory name.
 - **Branch.** The key, except that a key starting with a change type (`feat-`, `fix-`, `refactor-`, `perf-`, `chore-` or `docs-`) takes the type as a folder: `feat-seat-camera` is branch `feat/seat-camera`, and `fix-deal-lag-pr-2` is `fix/deal-lag-pr-2`. A ticket's branch is its key.
 - **Ticket text.** Read the plan from the repo's main checkout, not from the worktree, since a plan may not be committed yet. Write `ticket.md` with the plan path (and the PR section heading, for a split plan), the steps verbatim as the description, the "Verify" and "Done when" lines as the acceptance criteria, and the plan's goal, out-of-scope and decisions sections verbatim as context. If the file isn't on the default branch, say so: the worktree won't contain it.
@@ -50,10 +50,10 @@ Every work flow also takes a GitHub issue in place of a Jira key: a link such as
 
 ## Saved plan
 
-One `/work` run plans and builds. Never ask the user to start another session or run `/work` again to build an approved plan. A plan split into stretches, as step 6 says, is also saved, so the build survives compaction or a session that dies. It goes in the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
+One `/work` run plans and builds. Never ask the user to start another session or run `/work` again to build an approved plan. A plan split into stretches, as step 6 says, or into PRs is also saved, so the build survives compaction or a session that dies. It goes in the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
 
 - **Writing.** When the user approves such a plan in step 5, write `ticket.md` there (the ticket text, as the reference sections say, or the Jira summary, description and acceptance criteria) and `plan.md`. `plan.md` starts with the line `Approved <date> in /work, worktree <path>`, then holds the approved plan in full: its stretches in order, each with its steps, files and verify line, then the decisions the user made. Then go on to step 6 in this session.
-- **Reading.** At the start of step 1, look for `<KEY>/plan.md`. For an issue, look first for the directory whose `ticket.md` has the issue's link, and use its name as the key. A `plan.md` with the `Approved` line is the plan: say you found it, run `git fetch origin`, and go to step 6 in the worktree it names, without steps 2 to 5, from the first stretch whose commits aren't on the branch. If the default branch has changed a file the plan names since that date, say which before building. A `plan.md` without the line is an orchestrator's, so say so and ask.
+- **Reading.** At the start of step 1, look for `<KEY>/plan.md`. For an issue, look first for the directory whose `ticket.md` has the issue's link, and use its name as the key. A `plan.md` with the `Approved` line is the plan: say you found it, run `git fetch origin`, and go to step 6 in the worktree it names, without steps 2 to 5, from the first PR that hasn't merged and its first stretch whose commits aren't on the branch. If the default branch has changed a file the plan names since that date, say which before building. A `plan.md` without the line is an orchestrator's, so say so and ask.
 - **No comments.** These files are local. The "No Jira" items above stand.
 
 ## Steps
@@ -131,7 +131,7 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Each step should reference specific files and what changes are needed
 - Present the plan to the user and **wait for approval** before proceeding
 - Say in the plan whether it's split into stretches, as step 6 says, and which steps each one holds
-- Once a plan split into stretches is approved, save it as "Saved plan" says and keep going
+- Once a plan split into stretches or PRs is approved, save it as "Saved plan" says and keep going
 
 ### 6. Implement
 - Build here, step by step in the worktree, when the plan stays in one area or a handful of files, however many commits it has
@@ -157,3 +157,4 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - If working in a worktree, remind the user of the worktree location so they can navigate to it
 - Do NOT push or open a PR - wait for the user to explicitly ask
 - If working in a worktree, do NOT remove it - the user will manage its lifecycle
+- If the plan has another PR, name it and wait in this session for the user to say this one has merged and any **You:** step is done. Then run `git fetch origin`, make a new worktree and branch from the default branch, and build the next PR from step 6. Ask for approval again only if what landed changes the plan
