@@ -16,12 +16,12 @@ overlord/
 ├── tests/                     # Tests for overlord.py and git-guard.sh
 ├── state/                     # overlord.db and per-workflow exports (gitignored)
 └── home/                      # Mirrors $HOME 1:1
-    ├── AGENTS.md              # Global standards and voice (agent-neutral)
     ├── .agents/               # Agent-neutral config
+    │   ├── AGENTS.md          # Global standards and voice
     │   ├── AGENTS-typescript.md   # Language template for project AGENTS.md files
     │   └── skills/            # Workflows and slash commands (open SKILL.md spec)
     └── .claude/               # Claude Code only
-        ├── CLAUDE.md          # Imports ../AGENTS.md and the private context
+        ├── CLAUDE.md          # Imports ../.agents/AGENTS.md and the private context
         ├── settings.json      # Permissions, hooks, model, sandbox
         ├── orchestrator-rules.md  # Shared rules for the orchestrator agents
         ├── git-guard.sh       # Hook: push and PR need a prompt, no Claude attribution

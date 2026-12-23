@@ -110,9 +110,11 @@ needs a decision from a human. Fixing the ticket text is the user's call.
   - Tell the user where the worktree was created
 
 ### 4. Examine the Codebase
-- Based on the ticket description, identify which files and modules are relevant in the worktree
-- Read the relevant source files to understand the current state
-- Note any related tests that exist
+- Start from lists and searches in the worktree: `git ls-files <dir>`, Glob, and Grep for the names the ticket uses
+- Open a file only when a plan decision depends on what's in it, and read the part the search pointed at, not the whole file
+- For a question that spans many files, send an Explore agent and keep its answer
+- Note which tests, scripts and generated files exist. Don't read them to plan
+- Look at a mockup or design as a screenshot, never as HTML source. Grep the source only for an exact value the plan needs
 
 ### 5. Create Implementation Plan
 - For a plan reference, start from the plan section and correct it against the code, as "Plan references" says, instead of writing a plan from scratch
@@ -121,7 +123,8 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Present the plan to the user and **wait for approval** before proceeding
 
 ### 6. Implement
-- Execute the approved plan step by step in the worktree
+- A plan of one commit is built here, step by step in the worktree
+- A plan with more stretches goes to a fresh `dev` agent per stretch, one at a time. Its prompt has the worktree path, that stretch's steps and files, its verify line, and the earlier decisions it depends on, never the whole plan or ticket. Keep its report, not its diff
 - If working in a worktree, all file reads, edits, writes, and shell commands MUST use the worktree path, not the original repo path
 - Follow the project conventions in its AGENTS.md or CLAUDE.md
 - Make incremental progress - don't try to change everything at once

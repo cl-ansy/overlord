@@ -5,7 +5,8 @@ Global config for AI coding agents, symlinked into `$HOME` by `links.sh`.
 ## Layout
 
 - `home/` mirrors `$HOME` exactly. A file at `home/.claude/foo` lands at `~/.claude/foo`.
-- `home/AGENTS.md` is the global instruction source; `home/.claude/CLAUDE.md` only imports it. Edit `AGENTS.md`, not `CLAUDE.md`.
+- `home/.agents/AGENTS.md` is the global instruction source; `home/.claude/CLAUDE.md` only imports it. Edit `AGENTS.md`, not `CLAUDE.md`.
+- Never put an `AGENTS.md` at the top of `home/`. It lands at `~/AGENTS.md`, where Claude Code reads it as a parent of every repo, on top of the import.
 - No root `CLAUDE.md`: it would stop Claude Code reading this `AGENTS.md`.
 - `home/.agents/skills` is agent-neutral; `links.sh` links `~/.claude/skills` to it.
 - `home/.claude/CLAUDE.md` also imports `~/.claude/context/index.md`, a private local include that is not in this repo. Work-specific values (hosts, Slack channels, IDs) go there, never in tracked files. Skills and agents refer to "the work context" instead of naming them.

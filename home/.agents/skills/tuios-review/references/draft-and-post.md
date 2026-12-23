@@ -60,7 +60,7 @@ Rules:
 
 ## Voice
 
-A review is posted under the person's name, so read the "Voice" section of `~/AGENTS.md` and follow it, its "Writing as me" rules and "do not write" list included, along with its Formatting rules (no em dashes). For review comments, also:
+A review is posted under the person's name, so read the "Voice" section of `~/.agents/AGENTS.md` and follow it, its "Writing as me" rules and "do not write" list included, along with its Formatting rules (no em dashes). For review comments, also:
 - Each comment says what's wrong, the failure scenario, and the fix you'd make.
 - Don't gate or instruct the author. Avoid "before this merges", "I'd like answered", "needs to", "must", "please fix", "can you check".
 - Suggest tests; don't require them.
