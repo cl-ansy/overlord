@@ -1,6 +1,6 @@
 ---
 name: work
-description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans and implements with approval gates, in this session. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
+description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans in this session and builds with dev agents, with approval gates. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
 ---
 
 Work on: $ARGUMENTS
@@ -50,7 +50,7 @@ Every work flow also takes a GitHub issue in place of a Jira key: a link such as
 
 ## Saved plan
 
-One `/work` run plans and builds. Never ask the user to start another session or run `/work` again to build an approved plan. A plan split into stretches, as step 6 says, or into PRs is also saved, so the build survives compaction or a session that dies. It goes in the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
+One `/work` run plans, and builds through `dev` agents. Never ask the user to start another session or run `/work` again to build an approved plan. A plan split into stretches, as step 6 says, or into PRs is also saved, so the build survives compaction or a session that dies. It goes in the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
 
 - **Writing.** When the user approves such a plan in step 5, write `ticket.md` there (the ticket text, as the reference sections say, or the Jira summary, description and acceptance criteria) and `plan.md`. `plan.md` starts with the line `Approved <date> in /work, worktree <path>`, then holds the approved plan in full: its stretches in order, each with its steps, files and verify line, then the decisions the user made. Then go on to step 6 in this session.
 - **Reading.** At the start of step 1, look for `<KEY>/plan.md`. For an issue, look first for the directory whose `ticket.md` has the issue's link, and use its name as the key. A `plan.md` with the `Approved` line is the plan: say you found it, run `git fetch origin`, and go to step 6 in the worktree it names, without steps 2 to 5, from the first PR that hasn't merged and its first stretch whose commits aren't on the branch. If the default branch has changed a file the plan names since that date, say which before building. A `plan.md` without the line is an orchestrator's, so say so and ask.
@@ -134,13 +134,12 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Once a plan split into stretches or PRs is approved, save it as "Saved plan" says and keep going
 
 ### 6. Implement
-- Build here, step by step in the worktree, when the plan is one PR that stays in one area or a handful of files, however many commits it has
-- A plan with more than one PR is never built here, so this session has room for all of them. Each PR is at least one stretch, built by a fresh `dev` agent as below, even when it's a single small commit
-- A plan that spans areas which don't share files is split into stretches, one per area, each built by a fresh `dev` agent in turn. A stretch is never a single commit of a plan that would otherwise be built here. The agent's prompt has the worktree path, that stretch's steps and files, its verify line, and the earlier decisions it depends on, never the whole plan or ticket. Keep its report, not its diff
+- Never build in the session that planned, however small the change. It plans, starts `dev` agents and keeps their reports. A fix after a build goes to that stretch's agent with SendMessage, or to a fresh one if it's gone
+- Each PR is one stretch, built by a fresh `dev` agent, however many commits it has. A PR that spans areas which don't share files is split into stretches, one per area, each built by a fresh `dev` agent in turn. Never split a stretch by commit. The agent does steps 7 and 8 too, so its prompt says so. The prompt has the worktree path, that stretch's steps and files, its verify line, and the earlier decisions it depends on, never the whole plan or ticket. Keep its report, not its diff
 - If working in a worktree, all file reads, edits, writes, and shell commands MUST use the worktree path, not the original repo path
 - Follow the project conventions in its AGENTS.md or CLAUDE.md
 - Make incremental progress - don't try to change everything at once
-- Pause after each major step to let the user review and discuss before continuing
+- Pause after each stretch to let the user review and discuss before starting the next
 
 ### 7. Lint & Test
 - Run the project's lint and typecheck commands (from its AGENTS.md, CLAUDE.md, or package scripts) and fix violations without suppressing rules
