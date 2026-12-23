@@ -134,7 +134,8 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Once a plan split into stretches or PRs is approved, save it as "Saved plan" says and keep going
 
 ### 6. Implement
-- Build here, step by step in the worktree, when the plan stays in one area or a handful of files, however many commits it has
+- Build here, step by step in the worktree, when the plan is one PR that stays in one area or a handful of files, however many commits it has
+- A plan with more than one PR is never built here, so this session has room for all of them. Each PR is at least one stretch, built by a fresh `dev` agent as below, even when it's a single small commit
 - A plan that spans areas which don't share files is split into stretches, one per area, each built by a fresh `dev` agent in turn. A stretch is never a single commit of a plan that would otherwise be built here. The agent's prompt has the worktree path, that stretch's steps and files, its verify line, and the earlier decisions it depends on, never the whole plan or ticket. Keep its report, not its diff
 - If working in a worktree, all file reads, edits, writes, and shell commands MUST use the worktree path, not the original repo path
 - Follow the project conventions in its AGENTS.md or CLAUDE.md
