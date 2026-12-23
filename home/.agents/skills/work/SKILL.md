@@ -50,11 +50,11 @@ Every work flow also takes a GitHub issue in place of a Jira key: a link such as
 
 ## Plan handoff
 
-A plan with more than one stretch is planned in one session and built in another, so the build starts without the planning session's context. The handoff is the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
+A plan split into stretches, as step 6 says, is planned in one session and built in another, so the build starts without the planning session's context. The handoff is the per-ticket directory the orchestrators use, `~/Code/overlord/state/work/tickets/<KEY>/` (`mkdir -p` it first).
 
 - **Writing.** When the user approves such a plan in step 5, write `ticket.md` there (the ticket text, as the reference sections say, or the Jira summary, description and acceptance criteria) and `plan.md`. `plan.md` starts with the line `Approved <date> in /work, worktree <path>`, then holds the approved plan in full: its stretches in order, each with its steps, files and verify line, then the decisions the user made. Then stop. Print both paths and tell the user to run the same `/work` command in a fresh session. Don't start building.
 - **Reading.** At the start of step 1, look for `<KEY>/plan.md`. For an issue, look first for the directory whose `ticket.md` has the issue's link, and use its name as the key. A `plan.md` with the `Approved` line is the plan: say you found it, run `git fetch origin`, and go to step 6 in the worktree it names, without steps 2 to 5. If the default branch has changed a file the plan names since that date, say which before building. A `plan.md` without the line is an orchestrator's, so say so and ask.
-- **One session.** A plan of one commit carries on in the same session. So does a bigger one when the user says to.
+- **One session.** A plan with no stretches carries on in the same session, however many commits it has. So does a split one when the user says to.
 - **No comments.** These files are local. The "No Jira" items above stand.
 
 ## Steps
@@ -131,11 +131,12 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Break the ticket into concrete implementation steps
 - Each step should reference specific files and what changes are needed
 - Present the plan to the user and **wait for approval** before proceeding
-- Once a plan with more than one stretch is approved, write it out and stop, as "Plan handoff" says
+- Say in the plan whether it's split into stretches, as step 6 says, and which steps each one holds
+- Once a plan split into stretches is approved, write it out and stop, as "Plan handoff" says
 
 ### 6. Implement
-- A plan of one commit is built here, step by step in the worktree
-- A plan with more stretches goes to a fresh `dev` agent per stretch, one at a time. Its prompt has the worktree path, that stretch's steps and files, its verify line, and the earlier decisions it depends on, never the whole plan or ticket. Keep its report, not its diff
+- Build here, step by step in the worktree, when the plan stays in one area or a handful of files, however many commits it has
+- A plan that spans areas which don't share files is split into stretches, one per area, each built by a fresh `dev` agent in turn. A stretch is never a single commit of a plan that would otherwise be built here. The agent's prompt has the worktree path, that stretch's steps and files, its verify line, and the earlier decisions it depends on, never the whole plan or ticket. Keep its report, not its diff
 - If working in a worktree, all file reads, edits, writes, and shell commands MUST use the worktree path, not the original repo path
 - Follow the project conventions in its AGENTS.md or CLAUDE.md
 - Make incremental progress - don't try to change everything at once
