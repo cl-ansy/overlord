@@ -65,9 +65,9 @@ Write the result to `validation.md`. `Valid` → `PLANNING`. Anything else → `
 
 **PLANNING.** Spawn `architect` in the worktree:
 
-> Produce an implementation plan for this ticket in the repo at `<worktree>`. Ticket: <ticket.md>. Validation: <validation.md>. <revision notes if any>. Read the repo's AGENTS.md or CLAUDE.md first and follow its conventions. Return concrete ordered steps, each naming the files to change and what changes, the tests to add or update, and open questions. Do not modify files.
+> Produce an implementation plan for this ticket in the repo at `<worktree>`. Ticket: <ticket.md>. Validation: <validation.md>. <revision notes if any>. Read the repo's AGENTS.md or CLAUDE.md first and follow its conventions. Examine the code as section "4. Examine the Codebase" of `~/.claude/skills/work/SKILL.md` says. Return concrete ordered steps, each naming the files to change and what changes, the tests to add or update, and open questions. Do not modify files.
 
-For a plan reference, the prompt instead says: "This work comes from an existing plan section, quoted in the ticket. Don't write a new plan. Check the section against the code in `<worktree>` and return its steps with corrections: what changed since it was written, steps that are missing or wrong, the tests to add or update, and open questions. Read the repo's AGENTS.md or CLAUDE.md first. Do not modify files."
+For a plan reference, the prompt instead says: "This work comes from an existing plan section, quoted in the ticket. Don't write a new plan. Check the section against the code in `<worktree>` and return its steps with corrections: what changed since it was written, steps that are missing or wrong, the tests to add or update, and open questions. Read the repo's AGENTS.md or CLAUDE.md first. Examine the code as section "4. Examine the Codebase" of `~/.claude/skills/work/SKILL.md` says. Do not modify files."
 
 Write `plan.md`, set `AWAITING_PLAN_APPROVAL`, print the plan in full, wait.
 
