@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sqlite3
@@ -278,8 +279,7 @@ def parser() -> argparse.ArgumentParser:
     return root
 
 
-def run(args: argparse.Namespace, state_dir: str) -> dict:
-    review = Review(Store(connect(state_dir), args.workflow, state_dir))
+def run(args: argparse.Namespace, review: Review) -> dict:
     command = args.command
     if command == "enqueue":
         return review.enqueue(args.key, args.url)
@@ -315,7 +315,8 @@ def run(args: argparse.Namespace, state_dir: str) -> dict:
 def main(argv: Optional[list] = None) -> int:
     args = parser().parse_args(argv)
     try:
-        result = run(args, STATE_DIR)
+        with contextlib.closing(connect(STATE_DIR)) as db:
+            result = run(args, Review(Store(db, args.workflow, STATE_DIR)))
     except StateError as error:
         print(f"overlord: {error}", file=sys.stderr)
         return 1
