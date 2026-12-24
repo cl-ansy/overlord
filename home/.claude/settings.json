@@ -9,12 +9,6 @@
     "pr": "",
     "sessionUrl": false
   },
-  "autoMode": {
-    "environment": [
-      "$defaults",
-      "~/Code is the user's workspace: each directory under it is a git repository they work in, and ~/Code/dump/worktrees holds the worktrees their work flows create. Reading, editing, building, testing and committing in these is routine work. Pushes and PRs still need the user's approval."
-    ]
-  },
   "permissions": {
     "allow": [
       "Bash(git diff *)",
@@ -40,17 +34,9 @@
       "Read(**/.env.*.local)",
       "Read(**/.env.production)"
     ],
-    "ask": [
-      "Bash(git push *)",
-      "Bash(git reset *)",
-      "Bash(git rebase *)",
-      "Bash(npm publish *)",
-      "Bash(bun publish *)"
-    ],
+    "ask": ["Bash(npm publish *)", "Bash(bun publish *)"],
     "defaultMode": "auto",
-    "additionalDirectories": [
-      "~/Code"
-    ]
+    "additionalDirectories": ["~/Code"]
   },
   "model": "opus",
   "skillOverrides": {
@@ -97,7 +83,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Context was compacted. Key rules: commit freely but never push/PR unless asked, run lint and tests before done, no backwards-compat shims.'"
+            "command": "echo 'Context was compacted. Key rules: commit freely, push/rebase/reset feature branches in their own worktrees freely, never push/rebase/reset main or master or in the main worktree unless asked, never open a PR unless asked, run lint and tests before done, no backwards-compat shims.'"
           }
         ]
       }
@@ -110,9 +96,7 @@
   "sandbox": {
     "enabled": true,
     "network": {
-      "allowedDomains": [
-        "registry.npmjs.org"
-      ]
+      "allowedDomains": ["registry.npmjs.org"]
     },
     "filesystem": {
       "allowWrite": [
@@ -121,14 +105,18 @@
         "~/.local/share/pnpm"
       ]
     },
-    "excludedCommands": [
-      "pnpm *",
-      "gh *",
-      "git fetch origin *"
-    ]
+    "excludedCommands": ["pnpm *", "gh *", "git fetch origin *"]
   },
   "spinnerTipsEnabled": false,
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
+    }
+  },
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "dark-ansi",
@@ -136,10 +124,11 @@
   "teammateMode": "tmux",
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "voiceEnabled": false,
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "high"
-    }
-  }
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "~/Code is the user's workspace: each directory under it is a git repository they work in, and ~/Code/dump/worktrees holds the worktrees their work flows create. Reading, editing, building, testing and committing in these is routine work, and so is pushing, rebasing and resetting a feature branch in its own worktree. Pushing, rebasing or resetting main or master, doing any of the three in a repository's main worktree (the original checkout), and opening PRs still need the user's approval."
+    ]
+  },
+  "voiceEnabled": false
 }
