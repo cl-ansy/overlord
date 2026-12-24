@@ -157,6 +157,7 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Give it the worktree path, the ticket text, the approved plan and the range `<default branch>...HEAD`. Leave out the dev's report and your own view of the code, so it judges the diff cold. There's no PR to fetch
 - It checks the diff against the ticket and the repo's AGENTS.md files, the changed folders' own included. Each finding has `file:line`, the failure scenario, the fix, and whether it was verified
 - Send Critical findings and Requirements Gaps to the stretch's `dev` agent in one batch. It checks each against the code first, says why if one is wrong, adds a test for each fix, reruns lint, typecheck and the tests, and commits the fixes as new commits
+- If the repo defines a `designer` agent and the PR changes how something looks, start it alongside the reviewer. Give it the full paths of screenshots of the final UI, at desktop and phone sizes and with real content, and one line on what each screen is for. Ask the `dev` agent for the screenshots first. Send what it marks `Problem` to the `dev` agent with the reviewer's findings, unless it goes against a decision the user made. Those, and what it marks `Taste`, go to the user in the summary, which also says whether a design review ran
 - One round only. Don't review the fixes again
 
 ### 10. Summary
