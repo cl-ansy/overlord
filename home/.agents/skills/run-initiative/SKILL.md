@@ -30,7 +30,7 @@ Phases run side by side. One that's waiting on the user, for a plan, a decision,
 2. **Check.** An `Explore` agent does `work`'s step 2 in the worktree, read-only. Go on if the verdict is `Valid`. Otherwise show the user the evidence and wait.
 3. **Plan.** An `architect` agent does steps 4 and 5 in the worktree, read-only, and returns the plan. Give it the paths of `ticket.md` and `notes.md` (below) and the check's result. Write what it returns to `plan.md` without the `Approved` line, and show the user the full plan.
 4. **Approve.** Each phase's plan needs its own approval. Add the `Approved` line once it has one. A `plan.md` for a phase without that line is one the user hasn't answered, so show it again.
-5. **Build and review.** Steps 6 to 9, with fresh `dev`, `reviewer` and `qa` agents for each phase.
+5. **Build and review.** Steps 6 to 9, with fresh `dev` and `reviewer` agents for each phase.
 6. **Report.** Step 10. Open the PR only when the user asks, with `Closes #<phase>`.
 
 When a plan names a file that another running phase's plan also names, say so with the plan. If both change the same part of it, recommend which goes first and hold the other until that one merges.

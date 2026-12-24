@@ -1,6 +1,6 @@
 ---
 name: work
-description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans in this session, builds with dev agents and reviews the result with fresh agents, with approval gates. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
+description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans in this session, builds with dev agents and reviews the result with a fresh agent, with approval gates. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
 ---
 
 Work on: $ARGUMENTS
@@ -153,13 +153,11 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Body: explain WHY the change was made, not what - the diff shows what
 
 ### 9. Review
-- Once a PR's last stretch is committed, and before the summary, start a fresh `reviewer` and a fresh `qa` agent in parallel. Do this for every PR, however small. This session briefs them, never the `dev` agent
-- Give both the worktree path, the ticket text, the approved plan and the range `<default branch>...HEAD`. Leave out the dev's report and your own view of the code, so they judge it cold
-- `reviewer` reads the diff and the files around it, against the ticket and the repo's AGENTS.md files, the changed folders' own included. Each finding has `file:line`, the failure scenario, the fix, and whether it was verified. There's no PR to fetch
-- `qa` runs the affected tests, checks the new behavior does what the ticket asks, fills test gaps and commits the tests it adds. It reports what it ran and what came out
-- Send Critical findings, Requirements Gaps and failing tests to the stretch's `dev` agent in one batch. It checks each against the code first, says why if one is wrong, adds a test for each fix, and commits the fixes as new commits
-- After fixes, a fresh `reviewer` checks the fix commits and `qa` reruns the affected tests. Stop after two rounds of fixes, or sooner when what's left is far edge cases
-- This is the local check on a branch. `/review` is for a PR that's already open
+- Once a PR's last stretch is committed, and before the summary, start one fresh `reviewer` agent. This session briefs it, never the `dev` agent
+- Give it the worktree path, the ticket text, the approved plan and the range `<default branch>...HEAD`. Leave out the dev's report and your own view of the code, so it judges the diff cold. There's no PR to fetch
+- It checks the diff against the ticket and the repo's AGENTS.md files, the changed folders' own included. Each finding has `file:line`, the failure scenario, the fix, and whether it was verified
+- Send Critical findings and Requirements Gaps to the stretch's `dev` agent in one batch. It checks each against the code first, says why if one is wrong, adds a test for each fix, reruns lint, typecheck and the tests, and commits the fixes as new commits
+- One round only. Don't review the fixes again
 
 ### 10. Summary
 - Print a summary of all changes made (files modified/created, tests added) and the commits (`git log --oneline <default branch>..HEAD`)
