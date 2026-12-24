@@ -34,9 +34,14 @@
       "Read(**/.env.*.local)",
       "Read(**/.env.production)"
     ],
-    "ask": ["Bash(npm publish *)", "Bash(bun publish *)"],
+    "ask": [
+      "Bash(npm publish *)",
+      "Bash(bun publish *)"
+    ],
     "defaultMode": "auto",
-    "additionalDirectories": ["~/Code"]
+    "additionalDirectories": [
+      "~/Code"
+    ]
   },
   "model": "opus",
   "skillOverrides": {
@@ -96,7 +101,9 @@
   "sandbox": {
     "enabled": true,
     "network": {
-      "allowedDomains": ["registry.npmjs.org"]
+      "allowedDomains": [
+        "registry.npmjs.org"
+      ]
     },
     "filesystem": {
       "allowWrite": [
@@ -105,7 +112,11 @@
         "~/.local/share/pnpm"
       ]
     },
-    "excludedCommands": ["pnpm *", "gh *", "git fetch origin *"]
+    "excludedCommands": [
+      "pnpm *",
+      "gh *",
+      "git fetch origin *"
+    ]
   },
   "spinnerTipsEnabled": false,
   "effortLevel": "high",
