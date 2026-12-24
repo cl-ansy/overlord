@@ -1,6 +1,6 @@
 ---
 name: work
-description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans in this session and builds with dev agents, with approval gates. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
+description: Work on a Jira ticket, a GitHub issue (a link or #number) or an implementation plan (the path to a plan .md file in this repo, such as docs/plans/phase-1-frontend.md) - fetches details, checks the work still holds, sets up a worktree, then plans in this session, builds with dev agents and reviews the result with fresh agents, with approval gates. For several at once with background build, test and review agents, run `claude --agent work-orchestrator` in a dedicated window instead. Use when the user says "work on TICKET-123", "pick up this ticket", "work on #57", "work on the phase 1 plan", or references a Jira issue, GitHub issue or plan file to implement.
 ---
 
 Work on: $ARGUMENTS
@@ -26,7 +26,7 @@ Every work flow (this skill, `work-orchestrator` and `tuios-work-orchestrator`) 
 
 - **Path.** An argument ending in `.md` is a plan. The repo is the one Claude was started in (`git rev-parse --show-toplevel`), and a relative path is from its root. An absolute path names its own repo the same way. If the file doesn't exist, list the `.md` files under the repo's `docs/plans/` and ask which.
 - **One PR.** A plan is one PR. Its commit sections (headings such as `### Commit 2: Vite, ...`) are built in order, and each becomes its own commit with its "Verify" line passing. A plan without commit sections is one commit.
-- **PR sections.** A plan only splits into PR sections (`### PR 2: ...`) when CI/CD needs it. Such a plan is worked one PR section at a time, with any commit sections inside it as above. `/work` goes on to the next one in the same session, as step 9 says. Take the first PR section whose work hasn't landed on the default branch, and name it with the sections before it that you counted as landed, so a wrong pick shows up at the first report. The user can name a different PR number in reply.
+- **PR sections.** A plan only splits into PR sections (`### PR 2: ...`) when CI/CD needs it. Such a plan is worked one PR section at a time, with any commit sections inside it as above. `/work` goes on to the next one in the same session, as step 10 says. Take the first PR section whose work hasn't landed on the default branch, and name it with the sections before it that you counted as landed, so a wrong pick shows up at the first report. The user can name a different PR number in reply.
 - **Key.** The plan's file name without `.md`, plus `-pr-<n>` for a PR section: `phase-1-frontend`, or `<plan>-pr-2` for a split plan. The key stands in for the ticket key in the worktree (`~/Code/dump/worktrees/<KEY>`), tuios session, state and the per-ticket directory. If the key is already tracked for a different repo, prefix it with the repo's directory name.
 - **Branch.** The key, except that a key starting with a change type (`feat-`, `fix-`, `refactor-`, `perf-`, `chore-` or `docs-`) takes the type as a folder: `feat-seat-camera` is branch `feat/seat-camera`, and `fix-deal-lag-pr-2` is `fix/deal-lag-pr-2`. A ticket's branch is its key.
 - **Ticket text.** Read the plan from the repo's main checkout, not from the worktree, since a plan may not be committed yet. Write `ticket.md` with the plan path (and the PR section heading, for a split plan), the steps verbatim as the description, the "Verify" and "Done when" lines as the acceptance criteria, and the plan's goal, out-of-scope and decisions sections verbatim as context. If the file isn't on the default branch, say so: the worktree won't contain it.
@@ -152,8 +152,18 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 - Subject line: imperative mood, 50 chars or less, summarize the change
 - Body: explain WHY the change was made, not what - the diff shows what
 
-### 9. Summary
+### 9. Review
+- Once a PR's last stretch is committed, and before the summary, start a fresh `reviewer` and a fresh `qa` agent in parallel. Do this for every PR, however small. This session briefs them, never the `dev` agent
+- Give both the worktree path, the ticket text, the approved plan and the range `<default branch>...HEAD`. Leave out the dev's report and your own view of the code, so they judge it cold
+- `reviewer` reads the diff and the files around it, against the ticket and the repo's AGENTS.md files, the changed folders' own included. Each finding has `file:line`, the failure scenario, the fix, and whether it was verified. There's no PR to fetch
+- `qa` runs the affected tests, checks the new behavior does what the ticket asks, fills test gaps and commits the tests it adds. It reports what it ran and what came out
+- Send Critical findings, Requirements Gaps and failing tests to the stretch's `dev` agent in one batch. It checks each against the code first, says why if one is wrong, adds a test for each fix, and commits the fixes as new commits
+- After fixes, a fresh `reviewer` checks the fix commits and `qa` reruns the affected tests. Stop after two rounds of fixes, or sooner when what's left is far edge cases
+- This is the local check on a branch. `/review` is for a PR that's already open
+
+### 10. Summary
 - Print a summary of all changes made (files modified/created, tests added) and the commits (`git log --oneline <default branch>..HEAD`)
+- Say what the review found, what was fixed, and what's left: unresolved findings, Suggestions worth the user's time, and findings the dev rejected with the reason
 - If working in a worktree, remind the user of the worktree location so they can navigate to it
 - Pushing the branch from its worktree is fine without asking. When working in-place in the repo's main worktree, ask first
 - Do NOT open a PR - wait for the user to explicitly ask
