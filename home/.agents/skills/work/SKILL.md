@@ -155,6 +155,7 @@ needs a decision from a human. Fixing the ticket text is the user's call.
 ### 9. Summary
 - Print a summary of all changes made (files modified/created, tests added) and the commits (`git log --oneline <default branch>..HEAD`)
 - If working in a worktree, remind the user of the worktree location so they can navigate to it
-- Do NOT push or open a PR - wait for the user to explicitly ask
+- Pushing the branch from its worktree is fine without asking. When working in-place in the repo's main worktree, ask first
+- Do NOT open a PR - wait for the user to explicitly ask
 - If working in a worktree, do NOT remove it - the user will manage its lifecycle
 - If the plan has another PR, name it and wait in this session for the user to say this one has merged and any **You:** step is done. Then run `git fetch origin`, make a new worktree and branch from the default branch, and build the next PR from step 6. Ask for approval again only if what landed changes the plan

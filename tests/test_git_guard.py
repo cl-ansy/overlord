@@ -85,5 +85,69 @@ class PublishTest(unittest.TestCase):
                 self.assertEqual(decision(command), "ask")
 
 
+class WorktreePushTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="git guard ")
+        self.addCleanup(tmp.cleanup)
+        self.remote = os.path.join(tmp.name, "remote.git")
+        self.main = os.path.join(tmp.name, "repo")
+        self.linked = os.path.join(tmp.name, "linked")
+        self.git(tmp.name, "init", "--bare", "-b", "main", self.remote)
+        self.git(tmp.name, "init", "-b", "main", self.main)
+        self.git(self.main, "commit", "--allow-empty", "-m", "Start")
+        self.git(self.main, "remote", "add", "origin", self.remote)
+        self.git(self.main, "push", "-u", "origin", "main")
+        self.git(self.main, "worktree", "add", "--no-track", "-b", "feat/x", self.linked)
+
+    def git(self, cwd, *args):
+        subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false", *args], cwd=cwd, check=True, capture_output=True)
+
+    def test_allows_a_feature_branch_in_a_linked_worktree(self):
+        commands = {
+            "bare": ("git push", self.linked),
+            "new upstream": ("git push -u origin HEAD", self.linked),
+            "force with lease": ("git push --force-with-lease origin feat/x 2>&1", self.linked),
+            "-C": (f'git -C "{self.linked}" push', self.main),
+            "cd": (f'cd "{self.linked}" && git push', self.main),
+        }
+        for name, (command, cwd) in commands.items():
+            with self.subTest(name):
+                self.assertIsNone(decision(command, cwd))
+
+    def test_asks_for_main_and_unreadable_pushes(self):
+        commands = {
+            "to main": "git push origin main",
+            "refspec to main": "git push origin HEAD:main",
+            "full ref to master": "git push origin +HEAD:refs/heads/master",
+            "every branch": "git push --all",
+            "abbreviated mirror": "git push --mirr",
+            "matching refspec": "git push origin :",
+            "variable": "git push origin $BRANCH",
+            "chained after": "git push && git push origin main",
+            "second line": "git push\ngit push origin main",
+            "-C to the main worktree": f'git -C "{self.main}" push',
+            "cd to the main worktree": f'cd "{self.main}" && git push',
+            "PR": "gh pr create --fill",
+        }
+        for name, command in commands.items():
+            with self.subTest(name):
+                self.assertEqual(decision(command, self.linked), "ask")
+
+    def test_asks_in_the_main_worktree_on_a_feature_branch(self):
+        self.git(self.main, "switch", "-c", "feat/y")
+        self.assertEqual(decision("git push", self.main), "ask")
+
+    def test_asks_when_main_is_checked_out_in_a_linked_worktree(self):
+        self.git(self.main, "switch", "-c", "feat/y")
+        self.git(self.linked, "switch", "main")
+        self.assertEqual(decision("git push -u origin HEAD", self.linked), "ask")
+
+    def test_asks_when_a_bare_push_would_land_on_main(self):
+        self.git(self.linked, "branch", "--set-upstream-to", "origin/main")
+        self.git(self.linked, "config", "push.default", "upstream")
+        self.assertEqual(decision("git push", self.linked), "ask")
+
+
 if __name__ == "__main__":
     unittest.main()

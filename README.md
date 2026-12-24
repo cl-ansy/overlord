@@ -24,7 +24,7 @@ overlord/
         ├── CLAUDE.md          # Imports ../.agents/AGENTS.md and the private context
         ├── settings.json      # Permissions, hooks, model, sandbox
         ├── orchestrator-rules.md  # Shared rules for the orchestrator agents
-        ├── git-guard.sh       # Hook: push and PR need a prompt, no Claude attribution
+        ├── git-guard.sh       # Hook: PRs and protected pushes need a prompt, no Claude attribution
         ├── cloud-guard.sh     # Hook: manual cloud deploys and logins need a prompt
         ├── curl-log.sh        # Hook: logs the URLs curl fetches
         ├── notify.sh          # Hook: desktop notification
@@ -106,7 +106,7 @@ Everything under `home/.agents/skills/` is a skill. Two kinds:
 
 `home/.claude/settings.json` wires five:
 
-- `git-guard.sh` (PreToolUse, Bash) forces a permission prompt for `git push`, `gh pr create` and `gh pr merge`, wherever they appear in a command. Commits are local and go through without one. It also denies a `git commit`, `gh pr create` or `gh pr edit` with a Claude `Co-Authored-By` or "Generated with Claude Code" line, in the command or in a file passed as its message or body. The `attribution` setting only stops Claude Code from asking for those lines, and the model can still type them.
+- `git-guard.sh` (PreToolUse, Bash) forces a permission prompt for `git push`, `gh pr create` and `gh pr merge`, wherever they appear in a command. A plain push of a feature branch from its own linked worktree goes through; a push of `main` or `master`, from a repo's main worktree, or chained with other commands (a leading `cd` is fine) still prompts. Commits are local and go through without one. It also denies a `git commit`, `gh pr create` or `gh pr edit` with a Claude `Co-Authored-By` or "Generated with Claude Code" line, in the command or in a file passed as its message or body. The `attribution` setting only stops Claude Code from asking for those lines, and the model can still type them.
 - `cloud-guard.sh` (PreToolUse, Bash) forces a permission prompt for manual cloud account actions: `cf` deploys, logins and remote commands, a `deploy` script, and any `firebase`, `gcloud`, `gsutil` or `wrangler` command. Deploys from CI/CD are unaffected.
 - `curl-log.sh` (PreToolUse, Bash) appends each URL a `curl` fetches to `~/.claude/curl-urls.log`, so curl can run without a prompt.
 - `notify.sh` sends a desktop notification when Claude needs you.

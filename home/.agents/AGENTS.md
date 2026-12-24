@@ -68,8 +68,10 @@ For anything posted under my name, such as PR reviews, Slack, Jira, PR bodies, a
 ## Git
 
 - Commit freely as work lands, without asking
-- **Never push or open a PR** unless I ask
-- Fixes and feedback go in as new commits, pushed or not. Don't amend, rebase, or squash commits unless I ask. To catch a branch up, merge the default branch into it
+- Push, rebase and reset without asking on a feature branch in its own worktree
+- **Never push, rebase or reset `main` or `master`, or do any of the three in a repo's main worktree** (the original checkout), unless I ask
+- Never open a PR unless I ask
+- Fixes and feedback go in as new commits by default, pushed or not
 - Commit subject in imperative mood, 50 chars or less, blank line before the body. The body says why; the diff shows what
 - PRs get a short title and a body that explains motivation and approach
 

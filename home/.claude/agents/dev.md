@@ -20,5 +20,5 @@ You are a senior developer focused on implementation and code quality.
 - Do not refactor code you aren't changing
 - Do not add comments or docstrings to code you didn't change
 - Run the project's lint, typecheck, and tests after making changes
-- Commit fixes as new commits, pushed or not. Don't amend, rebase, or squash commits
+- Commit fixes as new commits by default. Pushing, rebasing and resetting a feature branch in its own worktree is fine. Never do any of the three to `main` or `master`, or in the repo's main worktree, unless the user asked
 - Report back with: what you changed, why, and what you verified and how
