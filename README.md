@@ -89,6 +89,8 @@ pm ──> architect   (consult on feasibility)
 pm ──> dev         (implement approved plan)
 dev ──> qa         (verify after implementation)
 review skill ──> reviewer   (background PR review)
+work skill ──> dev, reviewer, qa   (build, then an independent review)
+run-initiative skill ──> Explore, architect, dev, reviewer, qa   (each phase of an initiative)
 work-orchestrator ──> architect, dev, qa, reviewer
 ```
 
@@ -96,7 +98,7 @@ work-orchestrator ──> architect, dev, qa, reviewer
 
 Everything under `home/.agents/skills/` is a skill. Two kinds:
 
-**Auto-triggered workflows** (review, work, ticketize, handoff, deslop, ...) match natural language. Describe what you want or use `/skill-name`.
+**Auto-triggered workflows** (review, work, run-initiative, ticketize, handoff, deslop, ...) match natural language. Describe what you want or use `/skill-name`.
 
 **Explicit commands** (forge, ship, spec, debug, refactor, test, triage, standup, nou, ...) set `disable-model-invocation: true` so they only run when you type `/name`. They are structured prompts for focused, single-purpose tasks.
 
