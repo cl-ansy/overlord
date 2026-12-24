@@ -80,9 +80,12 @@ class FileAttributionTest(unittest.TestCase):
 
 class PublishTest(unittest.TestCase):
     def test_asks(self):
-        for command in ("git push", "git -C /a push origin main", "gh pr create --fill", "gh pr merge 12"):
+        for command in ("git push", "git -C /a push origin main", "gh pr merge 12"):
             with self.subTest(command):
                 self.assertEqual(decision(command), "ask")
+
+    def test_allows_opening_a_pr(self):
+        self.assertIsNone(decision("gh pr create --fill"))
 
 
 class WorktreePushTest(unittest.TestCase):
@@ -128,7 +131,7 @@ class WorktreePushTest(unittest.TestCase):
             "second line": "git push\ngit push origin main",
             "-C to the main worktree": f'git -C "{self.main}" push',
             "cd to the main worktree": f'cd "{self.main}" && git push',
-            "PR": "gh pr create --fill",
+            "chained before a PR": "git push origin main && gh pr create --fill",
         }
         for name, command in commands.items():
             with self.subTest(name):

@@ -2,10 +2,10 @@
 # PreToolUse hook for Bash. Denies commits and PRs that carry a Claude
 # attribution line, since the attribution setting only stops Claude Code from
 # asking for one, not the model from typing it. Then forces a permission prompt
-# for commands that publish work: git push, gh pr create, gh pr merge. The one
-# exception is a plain push of a feature branch from its own linked worktree.
-# Commits are local and allowed. The publish pattern matches anywhere in the
-# command so chained or -C forms are caught too.
+# for git push and gh pr merge. The one exception is a plain push of a feature
+# branch from its own linked worktree. Commits and gh pr create are allowed.
+# The publish pattern matches anywhere in the command so chained or -C forms are
+# caught too.
 
 input="$(cat)"
 cmd="$(jq -r '.tool_input.command // empty' <<<"$input")"
@@ -54,7 +54,7 @@ if grep -Eq "$writes_message" <<<"$cmd"; then
   done < <(message_files)
 fi
 
-publishes='(^|[^[:alnum:]_])(git[[:space:]]+([^;&|[:space:]]+[[:space:]]+)*push([[:space:]]|$)|gh[[:space:]]+pr[[:space:]]+(create|merge)([[:space:]]|$))'
+publishes='(^|[^[:alnum:]_])(git[[:space:]]+([^;&|[:space:]]+[[:space:]]+)*push([[:space:]]|$)|gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$))'
 
 # Only a push this can read in full passes: an optional cd, one git push with
 # plain arguments, and nothing chained after it. Anything else prompts.
@@ -94,7 +94,7 @@ is_feature_push() {
 }
 
 if grep -Eq "$publishes" <<<"$cmd" && ! is_feature_push; then
-  decide ask "PRs, and any push that isn't a plain push of a feature branch from its own worktree, need explicit approval."
+  decide ask "PR merges, and any push that isn't a plain push of a feature branch from its own worktree, need explicit approval."
 fi
 
 exit 0
