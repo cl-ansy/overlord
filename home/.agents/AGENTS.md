@@ -74,6 +74,9 @@ For anything posted under my name, such as PR reviews, Slack, Jira, PR bodies, a
 - Fixes and feedback go in as new commits by default, pushed or not
 - Commit subject in imperative mood, 50 chars or less, blank line before the body. The body says why; the diff shows what
 - PRs get a short title and a body that explains motivation and approach
+- Run each `git` and `gh` command as one plain command in its own call, with `git -C <path>` instead of `cd`. Never chain, pipe, redirect or prefix with `VAR=value` a command that a permission rule or sandbox exclusion is meant to match: it stops matching, and I get a prompt for something I already allowed
+- Pass a PR body or comment with `--body-file`. A backtick or `$(` anywhere in a `gh` command, even inside quotes, puts it back in the sandbox, where it fails
+- Give subagents the same two rules when briefing them
 
 ## Cloud accounts
 

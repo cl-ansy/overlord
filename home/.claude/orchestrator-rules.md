@@ -29,7 +29,7 @@ Every worktree you create lives under `~/Code/dump/worktrees/` (`mkdir -p` it fi
   git -C <path> rev-parse HEAD                       # must match the PR head SHA
   ```
   The sparse checkout leaves `.vscode/` out: the Claude Code sandbox denies writes to any `.vscode/` directory, so a plain `worktree add` fails on repos that commit one. The setting is per-worktree, so moving to a new head needs nothing extra.
-  To move an existing checkout to a new head: `git -C <path> fetch origin pull/<n>/head && git -C <path> checkout -B review/<n> FETCH_HEAD`.
+  To move an existing checkout to a new head: `git -C <path> fetch origin pull/<n>/head`, then as a second command `git -C <path> checkout -B review/<n> FETCH_HEAD`.
 - **Ticket worktrees** are `~/Code/dump/worktrees/<TICKET>`, on a branch named for the ticket. They are the lead's: track them, never remove them unasked.
 
 Remove a review checkout when its PR is decided with `skip` or merges or closes, or when the orchestrator that owns it says so. In the tuios flow a posted review keeps its checkout, with its reviewer session, for follow-ups. The 24-hour sweep below still removes checkouts that no state records.
