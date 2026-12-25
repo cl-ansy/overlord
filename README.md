@@ -90,7 +90,7 @@ pm ──> dev         (implement approved plan)
 dev ──> qa         (verify after implementation)
 review skill ──> reviewer   (background PR review)
 work skill ──> dev, reviewer   (build, then an independent review)
-run-initiative skill ──> Explore, architect, dev, reviewer   (each phase of an initiative)
+run-initiative skill ──> architect, dev, reviewer   (each phase of an initiative)
 work-orchestrator ──> architect, dev, qa, reviewer
 ```
 

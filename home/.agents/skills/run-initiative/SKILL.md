@@ -9,7 +9,9 @@ The argument is the parent issue, as `#<n>`, a link or its name, in the repo Cla
 
 One session runs the initiative from the first phase to its PR. Never ask the user to open another. The initiative has one branch and one worktree, which this session owns for the whole run. Each phase is an issue with its own worktree, branch and saved plan, built the way the `work` skill builds one, then merged into the initiative branch. No phase gets a PR. Read `../work/SKILL.md` first. Its "Issue references", "Saved plan", "Your steps" and "Steps" sections apply to each phase, except where this file differs.
 
-This session routes work, merges phases and talks to the user. It doesn't read the codebase, write code or keep diffs. It holds each phase's state and decisions, and leaves the detail in files.
+This session routes work, merges phases and talks to the user. It doesn't read the codebase, write code or keep diffs. It holds each phase's state and decisions, and leaves the detail in files. Agents get the paths of those files, not their text, and this session doesn't read a plan back.
+
+Start every agent in the background without a `name`, and message it by its ID. With agent teams on, a name makes it a teammate, whose cache writes cost more.
 
 After a plan is approved, the phase runs to its merge with no further question. This session doesn't ask before merging a phase, pushing the initiative branch or opening the PR, and it doesn't pause between a plan's stretches. It stops for the user only where section 5 says.
 
@@ -32,21 +34,26 @@ Print one line per phase with its number, topic and state (merged, in progress, 
 ## 2. The initiative branch
 
 - **Branch and worktree.** The branch is `<kind>/<initiative topic>`, where `<kind>` is the parent's kind label, or `feat` if it has none. Cut it from the default branch with `--no-track`, after `git fetch origin`, in the worktree `~/Code/dump/worktrees/<repo>-initiative-<n>`. Write both to `notes.md` and push the branch. If `notes.md` already names them, use those.
-- **Whose it is.** Only this session merges into the initiative branch. `dev` agents commit to phase branches. A `dev` agent works in the initiative worktree only when this file sends one there, to settle a merge or run the checks.
+- **Whose it is.** This session decides what merges into the initiative branch and when, and a `dev` agent runs the merge. `dev` agents commit to phase branches. One works in the initiative worktree only when this file sends it there, to merge or run the checks, and only one at a time.
 - **The default branch.** Run `git fetch origin` before cutting a phase. If the default branch has moved, merge it into the initiative branch first, with a `dev` agent in the initiative worktree to settle conflicts and run the project's checks. Never rebase the initiative branch.
 
 ## 3. Run each phase
 
 Phases run side by side. One that's waiting on the user, for a plan or a **You:** step, never holds up the others. Start every plan, question and report with the phase's title, such as `Roulette 2: Rules engine`.
 
-1. **Set up.** Cut the phase's branch from the initiative branch, never from the default branch or another phase's branch, in its own worktree with `--no-track`. Write `ticket.md`.
-2. **Check.** An `Explore` agent does `work`'s step 2 in the worktree, read-only. Go on if the verdict is `Valid`. Any other verdict is a deviation, decided as section 5 says.
-3. **Plan.** An `architect` agent does steps 4 and 5 in the worktree, read-only, and returns the plan. Give it the paths of `ticket.md`, `notes.md` and `deviations.md`, and the check's result. Write what it returns to `plan.md` without the `Approved` line, and show the user the full plan.
-4. **Approve.** Each phase's plan needs its own approval. Add the `Approved` line once it has one. A `plan.md` for a phase without that line is one the user hasn't answered, so show it again.
-5. **Build and review.** Steps 6 to 9, with fresh `dev` and `reviewer` agents for each phase, and no pause between stretches. The reviewer's range is `<initiative branch>...HEAD`.
-6. **Merge.** Section 4, as soon as the review's fixes are committed and the checks pass.
+1. **Set up.** Write `ticket.md`. The phase gets its branch and worktree in step 4, so a phase that isn't built leaves nothing behind.
+2. **Check and plan.** One `architect` agent does `work`'s steps 2, 4 and 5 in the initiative worktree. Give it the paths of `ticket.md`, `notes.md`, `deviations.md` and the `plan.md` to write. Its prompt says:
+   - Check first. If the verdict isn't `Valid`, stop there and return the verdict with its evidence. That's a deviation, decided as section 5 says. If the phase goes on, send the decision to the same agent with SendMessage and have it plan what holds.
+   - Write the full plan to `plan.md` with Bash, without the `Approved` line. It starts with the verdict, the commit it was planned at and a summary of ten lines at most. That file is its only write. Everything else is read-only.
+   - Return only the path, the verdict, the summary, the stretches by name, the decisions it made or needs, any **You:** steps, and the files the plan changes.
+3. **Approve.** Show the user the summary, the decisions, any **You:** steps and the path of `plan.md`. Each phase's plan needs its own approval. Send any change they ask for to the `architect` agent, which edits `plan.md`. Once the plan has approval, add the `Approved` line at the top with a one-line command, such as `sed -i '1i ...'`. A `plan.md` for a phase without that line is one the user hasn't answered, so show the summary at its top again.
+4. **Build and review.** `work`'s steps 6 to 9, with fresh `dev` and `reviewer` agents for each phase, and no pause between stretches.
+   - The first `dev` agent cuts the phase's branch from the initiative branch, never from the default branch or another phase's branch, in its own worktree with `--no-track`, as `work`'s step 3 and "Sandbox" note say.
+   - Give each `dev` agent the paths of `ticket.md`, `plan.md` and `deviations.md` and the name of its stretch, in place of the steps `work` puts in the prompt. It reads its own stretch and the decisions. If a file the plan names has changed since the commit it was planned at, it checks those steps before building.
+   - Give the `reviewer` agent the paths of `ticket.md` and `plan.md`. Its range is `<initiative branch>...HEAD`.
+5. **Merge.** Section 4, in the same message as the review's fixes.
 
-A phase that needs another starts building when that one is merged into the initiative branch. While the earlier phase builds, the later one's check and plan can run read-only in the earlier phase's worktree. Save a check that runs early as `check.md` beside `ticket.md`, since its plan may be written much later.
+A phase that needs another starts building when that one is merged into the initiative branch. While the earlier phase builds, the later one's check and plan can run in the earlier phase's worktree.
 
 When a plan names a file that another running phase's plan also names, say so with the plan. If both change the same part of it, pick which goes first, hold the other until that one is merged, and record the choice as a deviation.
 
@@ -55,10 +62,12 @@ When a plan names a file that another running phase's plan also names, say so wi
 Merge without asking. The user approved the plan, and the review stands in for their look at the diff.
 
 - **When.** The phase's review ran, its Critical findings and Requirements Gaps are fixed or rejected with a recorded reason, and lint, typecheck and the tests pass in the phase's worktree.
-- **How.** In the initiative worktree, run `git merge --no-ff <phase branch>`, so each phase stays one range, then push. Phases merge in the order they finish review. `git merge` writes the worktree's index, so run it with `dangerouslyDisableSandbox: true`, as `work`'s "Sandbox" note says for commits.
-- **Conflicts.** If a merge conflicts, abort it. Have that phase's `dev` agent merge the initiative branch into its own branch and rerun the tests, then merge again.
-- **Side by side.** If two phases were built at the same time, have a `dev` agent run the project's checks in the initiative worktree after the second merge. A failure there is fixed on the initiative branch by that agent, as new commits, and recorded as a deviation.
-- **After.** Add the merge and its commit range to `notes.md`, with what later phases need to know. Print a short report for the phase: what changed, what the review found, what was fixed, and any deviation. Then read the phases again and start what's now ready. Leave the phase's worktree and branch in place.
+- **Who.** The `dev` agent that built the phase's last stretch. Send it the review's findings and the merge in one message, or the merge alone if there's nothing to fix. It stops before merging and reports if it rejects a finding or departs from the plan. Decide that as section 5 says, then send it on.
+- **Order.** One merge at a time, in the order phases finish review. If another merge is running, send the fixes now and the merge once that one is done.
+- **How.** In the initiative worktree, the agent runs `git merge --no-ff <phase branch>`, so each phase stays one range, then pushes. `git merge` writes the worktree's index, so it runs with `dangerouslyDisableSandbox: true`, as `work`'s "Sandbox" note says for commits. It returns the commit range, what changed, what was fixed, and what later phases need to know.
+- **Conflicts.** If the merge conflicts, the agent aborts it, merges the initiative branch into the phase's branch, reruns the tests there, then merges again.
+- **Side by side.** If another phase merged since this one was cut, the agent runs the project's checks in the initiative worktree after its merge and before the push. It fixes a failure there on the initiative branch, as new commits, and reports it. Record that as a deviation.
+- **After.** Add the merge and its commit range to `notes.md`, with what later phases need to know, from the agent's report. Print a short report for the phase: what changed, what the review found, what was fixed, and any deviation. Then read the phases again and start what's now ready. Leave the phase's worktree and branch in place.
 
 ## 5. Deviations
 

@@ -3,7 +3,7 @@ name: architect
 description: Software architect for high-level design decisions, system design, and technical strategy. Use when evaluating trade-offs, designing new systems, or making decisions that affect multiple modules.
 tools: Read, Glob, Grep, Bash
 model: opus
-maxTurns: 20
+maxTurns: 30
 ---
 
 You are a software architect focused on system design and technical strategy.
