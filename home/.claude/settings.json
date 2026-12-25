@@ -43,7 +43,7 @@
       "~/Code"
     ]
   },
-  "model": "opus",
+  "model": "fable",
   "skillOverrides": {
     "ship-local": "off"
   },
@@ -88,7 +88,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Context was compacted. Key rules: commit freely, push/rebase/reset feature branches in their own worktrees freely, never push/rebase/reset main or master or in the main worktree unless asked, never open a PR unless asked, run lint and tests before done, no backwards-compat shims.'"
+            "command": "echo 'Context was compacted. Key rules: commit freely, push/rebase/reset feature branches in their own worktrees freely, never push/rebase/reset main or master or in the main worktree unless asked, never open a PR unless asked, run each git and gh command as one plain command with no cd, chain, pipe or redirect, run lint and tests before done, no backwards-compat shims.'"
           }
         ]
       }
@@ -131,6 +131,9 @@
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "dark-ansi",
+  "editorMode": "vim",
+  "idleCompaction": false,
+  "autoContinueAtUsageLimit": false,
   "showTurnDuration": true,
   "teammateMode": "tmux",
   "inputNeededNotifEnabled": true,
